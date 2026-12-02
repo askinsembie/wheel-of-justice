@@ -384,6 +384,52 @@
   .card.corrupt { border-color: #00e676; box-shadow: 0 0 60px rgba(0, 230, 118, 0.4); }
   .card.corrupt .announce { text-shadow: 0 3px 0 #00a152, 0 0 24px rgba(0, 230, 118, 0.6); }
 
+  /* ===== Christmas mode ===== */
+  body.xmas {
+    --stage: #061a10; --stage-2: #0e3a24; --panel: #11301f; --line: #2c6a46;
+    --muted: #cfe8d8; --hot: #d7263d; --gold: #ffd54f;
+    background: radial-gradient(ellipse at 50% 20%, #12402a 0%, #061a10 65%, #030d08 100%) fixed, #061a10;
+  }
+  body.xmas .page { position: relative; z-index: 1; padding-top: 40px; }
+  body.xmas h1 { color: #fff; text-shadow: 0 4px 0 #b71c1c, 0 0 26px rgba(255, 213, 79, 0.45); }
+  body.xmas h1::before { content: "\1F385  "; }
+  body.xmas h1::after { content: "  \1F384"; }
+  body.xmas .ptr-body { fill: url(#cane); }
+  body.xmas .spin-btn:not(.mega) { background: linear-gradient(180deg, #ef5350 0%, #c62828 55%, #8e0000 100%); box-shadow: 0 6px 0 #4a0000, 0 10px 24px rgba(198, 40, 40, 0.45); }
+  body.xmas .card { border-color: #ffd54f; box-shadow: 0 0 60px rgba(255, 213, 79, 0.35), inset 0 0 0 3px #c62828; }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .garland { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 14; pointer-events: none;
+    display: flex; justify-content: space-around; align-items: flex-start;
+    background: linear-gradient(180deg, rgba(0,0,0,0.35), transparent); }
+  .garland::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: #1b3a26; }
+  .bulb { position: relative; width: 10px; height: 16px; margin-top: 7px; border-radius: 50% 50% 45% 45%;
+    background: var(--c); box-shadow: 0 0 10px 2px var(--c); animation: twinkle 1.6s ease-in-out infinite; }
+  .bulb::before { content: ""; position: absolute; top: -4px; left: 2px; width: 6px; height: 5px; background: #2f3b33; border-radius: 2px; }
+  .bulb:nth-child(even) { margin-top: 12px; }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; box-shadow: none; } }
+  .xmas-deco { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .xmas-deco span { position: absolute; bottom: 8px; line-height: 1; }
+  .xmas-deco .tree { font-size: clamp(90px, 13vw, 190px); filter: drop-shadow(0 0 18px rgba(255, 213, 79, 0.35)); }
+  .xmas-deco .tree.l { left: 1vw; } .xmas-deco .tree.r { right: 1vw; }
+  .xmas-deco .gifts { font-size: clamp(34px, 4vw, 58px); }
+  .xmas-deco .gifts.l { left: calc(1vw + clamp(80px, 11vw, 160px)); } .xmas-deco .gifts.r { right: calc(1vw + clamp(80px, 11vw, 160px)); }
+  .xmas-deco .santa { top: 46px; right: 3vw; bottom: auto; font-size: clamp(40px, 5vw, 70px); animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(6deg); } }
+  @media (max-width: 1100px) { .xmas-deco .gifts, .xmas-deco .santa { display: none; } .xmas-deco .tree { opacity: 0.35; } }
+  .sleigh { position: fixed; top: 12%; right: -360px; z-index: 26; pointer-events: none; font-size: clamp(44px, 7vw, 84px); white-space: nowrap; animation: fly 4.5s linear forwards; }
+  @keyframes fly { 0% { right: -360px; transform: translateY(0); } 50% { transform: translateY(-40px); } 100% { right: 110%; transform: translateY(10px); } }
+  body.xmas .card.grinch, .card.grinch { border-color: #43a047; background: #0b2410; box-shadow: 0 0 70px rgba(67, 160, 71, 0.55), inset 0 0 0 3px #1b5e20; }
+  .card.grinch .announce { color: #b9f6ca; text-shadow: 0 3px 0 #1b5e20, 0 0 22px rgba(105, 240, 174, 0.6); }
+  .card.grinch .winner { color: #69f0ae; }
+  .grinch-face { font-size: clamp(60px, 10vw, 96px); line-height: 1; position: relative; justify-self: center; filter: hue-rotate(62deg) saturate(1.7) brightness(0.85); animation: sneer 1.2s ease-in-out infinite alternate; }
+  .grinch-face::before { content: ""; position: absolute; top: -0.36em; left: 0.16em; border-left: 0.32em solid transparent; border-right: 0.32em solid transparent; border-bottom: 0.5em solid #d32f2f; transform: rotate(-18deg); filter: hue-rotate(-62deg); }
+  @keyframes sneer { from { transform: rotate(-6deg); } to { transform: rotate(6deg) scale(1.05); } }
+  .grinch-run { position: fixed; bottom: 10%; left: -240px; z-index: 26; pointer-events: none; display: flex; align-items: flex-end; font-size: clamp(70px, 11vw, 140px); animation: sneak 4.4s ease-in-out forwards; }
+  .grinch-run .g-face { filter: hue-rotate(62deg) saturate(1.7) brightness(0.85); }
+  .grinch-run .g-gift { font-size: 0.55em; margin-left: -0.1em; }
+  @keyframes sneak { 0% { left: -240px; } 38% { left: 38%; transform: translateY(0); } 48% { left: 40%; transform: translateY(-18px); } 58% { left: 42%; transform: translateY(0); } 100% { left: 115%; } }
+  @media (prefers-reduced-motion: reduce) { .bulb, .grinch-face, .xmas-deco .santa { animation: none; } }
+
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; width: 100%; height: 100%; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -394,6 +440,12 @@
   }
 </style>
 
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="garland" id="garland" aria-hidden="true" hidden></div>
+<div class="xmas-deco" id="xmas-deco" aria-hidden="true" hidden>
+  <span class="tree l">&#x1F384;</span><span class="gifts l">&#x1F381;&#x1F381;</span>
+  <span class="gifts r">&#x1F381;&#x1F36A;</span><span class="tree r">&#x1F384;</span>
+</div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="strobe" aria-hidden="true"></div>
 <div id="mlg" aria-hidden="true"></div>
@@ -416,7 +468,8 @@
       <div class="mega-banner" id="mega-banner" hidden>Mega Spin</div>
       <div class="wheel-wrap">
         <svg class="pointer" id="pointer" viewBox="0 0 44 56" aria-hidden="true">
-          <path d="M22 54 L4 10 A18 18 0 0 1 40 10 Z" fill="#ffcc00" stroke="#0d0b1a" stroke-width="3"/>
+          <defs><pattern id="cane" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fff"/><rect width="5" height="10" fill="#d32f2f"/></pattern></defs>
+          <path class="ptr-body" d="M22 54 L4 10 A18 18 0 0 1 40 10 Z" fill="#ffcc00" stroke="#0d0b1a" stroke-width="3"/>
           <circle cx="22" cy="14" r="6" fill="#ff2e63" stroke="#0d0b1a" stroke-width="2"/>
         </svg>
         <canvas id="wheel" role="img" aria-label="Wheel of Justice"></canvas>
@@ -488,6 +541,11 @@
         Knock out each result after it lands
       </label>
 
+      <label class="toggle" for="xmas-toggle">
+        <input type="checkbox" id="xmas-toggle">
+        Christmas mode &#x1F384;
+      </label>
+
       <div class="history" id="history"></div>
 
       <div class="field">
@@ -528,6 +586,7 @@
 
 <div class="overlay" id="overlay" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="announce">
+    <div class="grinch-face" id="grinch-face" hidden>&#x1F620;</div>
     <div class="announce" id="announce">We have a winner!</div>
     <div class="for" id="winner-for" hidden></div>
     <div class="winner" id="winner"></div>
@@ -554,6 +613,14 @@
     ["#c6ff00", "#1d2600"], ["#304ffe", "#fff"], ["#ff4081", "#fff"], ["#00bfa5", "#002a24"],
     ["#ffab00", "#231700"], ["#6200ea", "#fff"]
   ];
+  const XMAS_COLORS = [
+    ["#c62828", "#fff"], ["#2e7d32", "#fff"], ["#ffd54f", "#3e2723"], ["#f5f5f5", "#b71c1c"],
+    ["#1b5e20", "#ffd54f"], ["#d32f2f", "#fff"], ["#00695c", "#fff"], ["#fbc02d", "#1b5e20"],
+    ["#b71c1c", "#fff"], ["#43a047", "#fff"], ["#eceff1", "#1b5e20"], ["#8e0000", "#ffd54f"],
+    ["#388e3c", "#fff"], ["#ffb300", "#3e2723"]
+  ];
+  const XMAS_BULBS = ["#ff1744", "#00e676", "#ffd600", "#2979ff", "#ff9100", "#d500f9"];
+  const pal = () => (state && state.xmas ? XMAS_COLORS : COLORS);
   const LOCAL_KEY = "wheel-of-justice-shared-v3";
   const PREF_KEY = "wheel-of-justice-prefs-v3";
   const CHANNEL = "wheel-of-justice-v3";
@@ -569,7 +636,7 @@
   // Shared state (what every tab shows)
   const DEFAULT_ODDS = { bot: 9, mid: 7, top: 5.5 };
   const TIER_LABEL = { bot: "Bottom", mid: "Middle", top: "Top" };
-  let state = { entries: [], target: "", removeAfter: false, history: [], spin: null, round: "", log: [], wheelMode: "winner", tiers: {}, tierOdds: Object.assign({}, DEFAULT_ODDS), useTiers: true };
+  let state = { entries: [], target: "", removeAfter: false, history: [], spin: null, round: "", log: [], wheelMode: "winner", tiers: {}, tierOdds: Object.assign({}, DEFAULT_ODDS), useTiers: true, xmas: true };
   // Per-tab state
   let mode = "display";
   let canControl = false;
@@ -700,6 +767,7 @@
       tiers: incoming.tiers && typeof incoming.tiers === "object" ? Object.fromEntries(Object.entries(incoming.tiers).filter(([k, v]) => v === "bot" || v === "mid" || v === "top").slice(0, 60)) : {},
       tierOdds: (() => { const o = incoming.tierOdds && typeof incoming.tierOdds === "object" ? incoming.tierOdds : {}; const r = {}; ["bot", "mid", "top"].forEach(k => { const v = Number(o[k]); r[k] = v > 0 && v <= 100 ? v : DEFAULT_ODDS[k]; }); return r; })(),
       useTiers: incoming.useTiers === undefined ? true : !!incoming.useTiers,
+      xmas: incoming.xmas === undefined ? true : !!incoming.xmas,
       log: Array.isArray(incoming.log) ? incoming.log.filter(e => e && typeof e === "object").slice(-300).map(e => ({ round: String(e.round || "Untitled round"), name: String(e.name || ""), kind: e.kind === "out" ? "out" : "win", at: typeof e.at === "number" ? e.at : 0 })) : []
     };
     renderAll();
@@ -743,6 +811,7 @@
     renderWheelMode();
     renderBench();
     renderTiers();
+    renderTheme();
     draw();
     requestAnimationFrame(fitWheel);
   }
@@ -757,7 +826,7 @@
       const li = document.createElement("li");
       const sw = document.createElement("span");
       sw.className = "swatch";
-      sw.style.background = COLORS[i % COLORS.length][0];
+      sw.style.background = pal()[i % pal().length][0];
       const input = document.createElement("input");
       input.className = "text";
       input.type = "text";
@@ -1129,6 +1198,16 @@
       "Oh sugar, that wheel ain't got no manners. {n}, you're done, darlin'."
     ]
   };
+  const XMAS_GRANDMA = {
+    winner: [
+      "Ho ho ho, sugar! Santa done brought {n} the win this year!",
+      "Merry Christmas, darlin'! {n}, you're on the nice list, baby!",
+      "Well jingle my bells! {n}, you won it, honey child!"
+    ],
+    champion: [
+      "Glory be, it's a Christmas miracle! {n} is the last one standin'!"
+    ]
+  };
   function grandmaVoice() {
     try {
       const vs = speechSynthesis.getVoices() || [];
@@ -1151,7 +1230,7 @@
       let text;
       if (kind === "loser") text = name || "";
       else {
-        const lines = GRANDMA[kind] || GRANDMA.winner;
+        const lines = (state.xmas && XMAS_GRANDMA[kind]) || GRANDMA[kind] || GRANDMA.winner;
         text = lines[Math.floor(rand() * lines.length)].replace("{n}", name || "sugar");
       }
       if (!text) return;
@@ -1222,7 +1301,8 @@
         [[C5, E5, G5], 1.90, 0.20], [[C5, E5, G5], 2.14, 0.20],
         [[E4, G4, C5, E5, G5, C6], 2.40, 1.70]
       ];
-      seq.forEach(([fs, w, d]) => brass(fs, w, d, fs.length > 3 ? 0.05 : 0.09));
+      if (state.xmas) jingle();
+      else seq.forEach(([fs, w, d]) => brass(fs, w, d, fs.length > 3 ? 0.05 : 0.09));
       // Announcer
       if ("speechSynthesis" in window) {
         setTimeout(() => {
@@ -1233,6 +1313,37 @@
         }, 4200);
       }
     } catch (e) {}
+  }
+  // Bell tone: a few sine partials with a quick strike and ring-out
+  function bell(f, when, dur, vol) {
+    const a = audio, t = a.currentTime + when;
+    [[1, 1], [2.0, 0.45], [3.01, 0.22], [4.2, 0.1]].forEach(([m, k]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = "sine"; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * k, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+  function sleighBells(when, len) {
+    const a = audio;
+    for (let i = 0; i < len / 0.11; i++) {
+      const t = a.currentTime + when + i * 0.11;
+      const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.06), a.sampleRate), d = buf.getChannelData(0);
+      for (let j = 0; j < d.length; j++) d[j] = (rand() * 2 - 1) * Math.pow(1 - j / d.length, 4);
+      const n = a.createBufferSource(); n.buffer = buf;
+      const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 6000;
+      const g = a.createGain(); g.gain.value = 0.12;
+      n.connect(hp).connect(g).connect(a.destination); n.start(t);
+    }
+  }
+  function jingle() {
+    // "Jingle Bells" chorus (public-domain melody)
+    const E = 659.25, G = 783.99, C = 523.25, D = 587.33, q = 0.21;
+    const seq = [[E, 0, 1], [E, 1, 1], [E, 2, 2], [E, 4, 1], [E, 5, 1], [E, 6, 2], [E, 8, 1], [G, 9, 1], [C, 10, 1.5], [D, 11.5, 0.5], [E, 12, 4]];
+    seq.forEach(([f, b, l]) => bell(f, b * q, Math.max(0.4, l * q * 1.8), 0.11));
+    sleighBells(0, 16 * q);
   }
   function renderSound() { $("sound").textContent = soundOn ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", String(soundOn)); }
   $("sound").addEventListener("click", () => { soundOn = !soundOn; renderSound(); savePrefs(); });
@@ -1309,7 +1420,8 @@
     ctx.clearRect(0, 0, w, h);
 
     const rim = ctx.createRadialGradient(cx, cy, r, cx, cy, R);
-    rim.addColorStop(0, "#3d2a00"); rim.addColorStop(0.5, "#ffcc00"); rim.addColorStop(1, "#7a5500");
+    if (state.xmas) { rim.addColorStop(0, "#4a0000"); rim.addColorStop(0.5, "#c62828"); rim.addColorStop(1, "#4a0000"); }
+    else { rim.addColorStop(0, "#3d2a00"); rim.addColorStop(0.5, "#ffcc00"); rim.addColorStop(1, "#7a5500"); }
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = rim; ctx.fill();
 
     const bulbs = 28;
@@ -1318,8 +1430,9 @@
       const bx = cx + Math.cos(a) * (r + (R - r) / 2), by = cy + Math.sin(a) * (r + (R - r) / 2);
       const on = spinning ? ((i + bulbPhase) % 2 === 0) : true;
       ctx.beginPath(); ctx.arc(bx, by, Math.max(2.5, (R - r) * 0.28), 0, Math.PI * 2);
-      ctx.fillStyle = on ? "#fff7cc" : "#5b4a1a";
-      ctx.shadowColor = on ? "#ffcc00" : "transparent"; ctx.shadowBlur = on ? 10 : 0;
+      const xc = XMAS_BULBS[i % XMAS_BULBS.length];
+      ctx.fillStyle = state.xmas ? (on ? xc : "#3a2a2a") : (on ? "#fff7cc" : "#5b4a1a");
+      ctx.shadowColor = on ? (state.xmas ? xc : "#ffcc00") : "transparent"; ctx.shadowBlur = on ? 10 : 0;
       ctx.fill();
     }
     ctx.shadowBlur = 0;
@@ -1338,7 +1451,7 @@
     for (let i = 0; i < n; i++) {
       const slice = g.ang[i];
       const a0 = start + g.starts[i], a1 = a0 + slice;
-      const [fill, ink] = COLORS[i % COLORS.length];
+      const [fill, ink] = pal()[i % pal().length];
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
       ctx.fillStyle = fill; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.stroke();
@@ -1353,9 +1466,16 @@
 
     const hr = r * 0.17;
     const hub = ctx.createRadialGradient(cx - hr * 0.3, cy - hr * 0.3, hr * 0.1, cx, cy, hr);
-    hub.addColorStop(0, "#fff2a8"); hub.addColorStop(0.6, "#ffcc00"); hub.addColorStop(1, "#a37800");
+    if (state.xmas) { hub.addColorStop(0, "#ff8a80"); hub.addColorStop(0.6, "#d32f2f"); hub.addColorStop(1, "#7f0000"); }
+    else { hub.addColorStop(0, "#fff2a8"); hub.addColorStop(0.6, "#ffcc00"); hub.addColorStop(1, "#a37800"); }
     ctx.beginPath(); ctx.arc(cx, cy, hr, 0, Math.PI * 2); ctx.fillStyle = hub; ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = "#0d0b1a"; ctx.stroke();
+    if (state.xmas) {
+      // gold star on the bauble
+      ctx.save(); ctx.translate(cx, cy); ctx.beginPath();
+      for (let k = 0; k < 10; k++) { const rr = k % 2 ? hr * 0.28 : hr * 0.62, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fillStyle = "#ffd54f"; ctx.shadowColor = "#ffd54f"; ctx.shadowBlur = 8; ctx.fill(); ctx.restore();
+    }
   }
 
   // ================= MLG chaos (Mega Spin only) =================
@@ -1551,7 +1671,7 @@
   }
   function tears() {
     if (reduceMotion()) return;
-    const sad = ["\u{1F62D}", "\u{1F480}", "\u{1F622}", "\u{1F4A7}", "\u{1F921}"];
+    const sad = state.xmas ? ["\u{1FAA8}", "\u{1F62D}", "\u{1F494}", "\u2744\uFE0F", "\u{1F620}"] : ["\u{1F62D}", "\u{1F480}", "\u{1F622}", "\u{1F4A7}", "\u{1F921}"];
     for (let i = 0; i < 40; i++) {
       setTimeout(() => {
         const d = document.createElement("div");
@@ -1704,15 +1824,19 @@
     winnerFor.textContent = forLine;
     $("overlay-hint").hidden = mode !== "display";
     const card = overlay.querySelector(".card"), ann = $("announce");
-    card.classList.remove("celebrate", "sad"); ann.style.animation = "none";
-    ann.textContent = sad ? "We have a loser\u2026" : "We have a winner!";
+    card.classList.remove("celebrate", "sad", "grinch"); ann.style.animation = "none";
+    const xm = !!state.xmas;
+    ann.textContent = sad ? (xm ? "The Grinch got you\u2026" : "We have a loser\u2026") : (xm ? "Ho ho ho! We have a winner!" : "We have a winner!");
+    $("grinch-face").hidden = !(sad && xm);
     $("again").textContent = sad ? "Spin the loser wheel again" : "Spin again";
     overlay.hidden = false;
     void card.offsetWidth; ann.style.animation = ""; card.classList.add(sad ? "sad" : "celebrate");
-    if (sad) { sadTrombone(); if ((slotsAtSpin || 99) <= 3) tears(); }  // emoji rain only for the final 3 knockouts
+    if (sad && xm) card.classList.add("grinch");
+    if (sad) { sadTrombone(); if (xm) grinchRun(); if ((slotsAtSpin || 99) <= 3) tears(); }  // emoji rain only for the final 3 knockouts
     else {
       if (megaFinish) { mlgFinale(); setTimeout(fanfare, 1500); } else fanfare();
       confetti();
+      if (xm) sleigh();
     }
     if (iStarted) {
       state.history = [champion || picked].concat(state.history).slice(0, 8);
@@ -1760,6 +1884,64 @@
   [askOv, corruptOv].forEach(ov => ov.addEventListener("click", e => { if (e.target === ov) ov.hidden = true; }));
   document.addEventListener("keydown", e => { if (e.key === "Escape") { askOv.hidden = true; corruptOv.hidden = true; } });
 
+  // ================= Christmas mode =================
+  const garlandEl = $("garland");
+  (function buildGarland() {
+    const n = 34;
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("span");
+      b.className = "bulb";
+      b.style.setProperty("--c", XMAS_BULBS[i % XMAS_BULBS.length]);
+      b.style.animationDelay = (rand() * 1.6).toFixed(2) + "s";
+      garlandEl.append(b);
+    }
+  })();
+  const snowCv = $("snow"), sctx = snowCv.getContext("2d");
+  let flakes = [], snowOn = false;
+  function sizeSnow() { const d = window.devicePixelRatio || 1; snowCv.width = innerWidth * d; snowCv.height = innerHeight * d; sctx.setTransform(d, 0, 0, d, 0, 0); }
+  function mkFlake(anywhere) { return { x: rand() * innerWidth, y: anywhere ? rand() * innerHeight : -8, r: 1 + rand() * 2.8, vy: 0.35 + rand() * 1.0, vx: (rand() - 0.5) * 0.4, ph: rand() * 6.28 }; }
+  function stepSnow() {
+    if (!snowOn) return;
+    sctx.clearRect(0, 0, innerWidth, innerHeight);
+    sctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    flakes.forEach((f, i) => {
+      f.ph += 0.02; f.x += f.vx + Math.sin(f.ph) * 0.3; f.y += f.vy;
+      if (f.y > innerHeight + 6 || f.x < -10 || f.x > innerWidth + 10) flakes[i] = f = mkFlake(false);
+      sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); sctx.fill();
+    });
+    requestAnimationFrame(stepSnow);
+  }
+  function startSnow() { if (snowOn || reduceMotion()) return; snowOn = true; sizeSnow(); flakes = Array.from({ length: 90 }, () => mkFlake(true)); requestAnimationFrame(stepSnow); }
+  function stopSnow() { snowOn = false; sctx.clearRect(0, 0, innerWidth, innerHeight); }
+  addEventListener("resize", () => { if (snowOn) sizeSnow(); });
+  function renderTheme() {
+    const on = !!state.xmas;
+    document.body.classList.toggle("xmas", on);
+    const t = $("xmas-toggle");
+    t.checked = on; t.disabled = !canControl || spinning;
+    garlandEl.hidden = !on;
+    $("xmas-deco").hidden = !on;
+    if (on) startSnow(); else stopSnow();
+    renderList();
+  }
+  $("xmas-toggle").addEventListener("change", e => { state.xmas = e.target.checked; renderAll(); commit(state); });
+  function grinchRun() {
+    if (reduceMotion()) return;
+    const g = document.createElement("div");
+    g.className = "grinch-run";
+    g.innerHTML = '<span class="g-face">\u{1F620}</span><span class="g-gift">\u{1F381}</span>';
+    document.body.append(g);
+    setTimeout(() => g.remove(), 4600);
+  }
+  function sleigh() {
+    if (reduceMotion()) return;
+    const s = document.createElement("div");
+    s.className = "sleigh";
+    s.textContent = "\u{1F98C}\u{1F98C}\u{1F6F7}\u{1F385}\u2728";
+    document.body.append(s);
+    setTimeout(() => s.remove(), 4700);
+  }
+
   spinBtn.addEventListener("click", () => startSpin("normal"));
   $("mega").addEventListener("click", () => startSpin("mega"));
   $("sneaky").addEventListener("click", () => startSpin("sneaky"));
@@ -1775,7 +1957,7 @@
     const d = window.devicePixelRatio || 1;
     cf.width = innerWidth * d; cf.height = innerHeight * d;
     cctx.setTransform(d, 0, 0, d, 0, 0);
-    const mk = (x, y, vx, vy) => ({ x, y, vx, vy, s: 6 + rand() * 7, r: rand() * Math.PI, vr: (rand() - 0.5) * 0.4, c: COLORS[Math.floor(rand() * COLORS.length)][0] });
+    const mk = (x, y, vx, vy) => ({ x, y, vx, vy, s: 6 + rand() * 7, r: rand() * Math.PI, vr: (rand() - 0.5) * 0.4, c: pal()[Math.floor(rand() * pal().length)][0] });
     const parts = [];
     for (let i = 0; i < 160; i++) parts.push(mk(innerWidth / 2, innerHeight * 0.35, (rand() - 0.5) * 18, -rand() * 15 - 4));
     for (let i = 0; i < 110; i++) parts.push(mk(0, innerHeight, 6 + rand() * 12, -14 - rand() * 12));
