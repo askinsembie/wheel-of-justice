@@ -1826,13 +1826,15 @@
     const card = overlay.querySelector(".card"), ann = $("announce");
     card.classList.remove("celebrate", "sad", "grinch"); ann.style.animation = "none";
     const xm = !!state.xmas;
-    ann.textContent = sad ? (xm ? "The Grinch got you\u2026" : "We have a loser\u2026") : (xm ? "Ho ho ho! We have a winner!" : "We have a winner!");
-    $("grinch-face").hidden = !(sad && xm);
+    // The Grinch only comes for the Dumb Ducks
+    const grinch = sad && xm && String(picked).trim().toLowerCase() === "dumb ducks";
+    ann.textContent = sad ? (grinch ? "The Grinch got you\u2026" : "We have a loser\u2026") : (xm ? "Ho ho ho! We have a winner!" : "We have a winner!");
+    $("grinch-face").hidden = !grinch;
     $("again").textContent = sad ? "Spin the loser wheel again" : "Spin again";
     overlay.hidden = false;
     void card.offsetWidth; ann.style.animation = ""; card.classList.add(sad ? "sad" : "celebrate");
-    if (sad && xm) card.classList.add("grinch");
-    if (sad) { sadTrombone(); if (xm) grinchRun(); if ((slotsAtSpin || 99) <= 3) tears(); }  // emoji rain only for the final 3 knockouts
+    if (grinch) card.classList.add("grinch");
+    if (sad) { sadTrombone(); if (grinch) grinchRun(); if ((slotsAtSpin || 99) <= 3) tears(); }  // emoji rain only for the final 3 knockouts
     else {
       if (megaFinish) { mlgFinale(); setTimeout(fanfare, 1500); } else fanfare();
       confetti();
