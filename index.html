@@ -1747,13 +1747,14 @@
       corruptOv.hidden = false;
       const card = corruptOv.querySelector(".card");
       card.classList.remove("celebrate"); void card.offsetWidth; card.classList.add("celebrate");
-      $("corrupt-close").focus();
+      // Wait for the Enter key to be released before focusing Close, or the same keypress "clicks" it and shuts the pop-up
+      setTimeout(() => $("corrupt-close").focus(), 400);
     } else {
       askReply.textContent = NOT_FISHY[Math.floor(rand() * NOT_FISHY.length)];
     }
   }
   $("ask-go").addEventListener("click", ask);
-  askIn.addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+  askIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ask(); } });
   $("ask-close").addEventListener("click", () => { askOv.hidden = true; });
   $("corrupt-close").addEventListener("click", () => { corruptOv.hidden = true; });
   [askOv, corruptOv].forEach(ov => ov.addEventListener("click", e => { if (e.target === ov) ov.hidden = true; }));
