@@ -1,0 +1,1836 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Wheel of Justice</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+  /* Game-show stage, one dark look on purpose. Display mode = wheel only (for screen-sharing);
+     Controls mode = wheel + editor side by side. Both tabs stay in sync through the shared store. */
+  :root {
+    --stage: #0d0b1a;
+    --stage-2: #1a1533;
+    --panel: #221c40;
+    --line: #3a3166;
+    --text: #ffffff;
+    --muted: #b7b0de;
+    --gold: #ffcc00;
+    --hot: #ff2e63;
+    --ok: #00c853;
+    --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+    --font-body: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 30%, var(--stage-2) 0%, var(--stage) 70%) fixed, var(--stage);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 18px;
+  }
+  .page {
+    margin: 0 auto;
+    padding-block: 12px 16px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    gap: 10px;
+  }
+  body.mode-display .page { max-width: 820px; justify-items: center; }
+  body.mode-controls .page { max-width: 1180px; }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(34px, min(8vw, 9vh), 76px);
+    line-height: 0.95;
+    margin: 0;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--gold);
+    text-shadow: 0 4px 0 #b3001b, 0 0 30px rgba(255, 204, 0, 0.35);
+  }
+  body.mode-controls h1 { font-size: clamp(32px, 5vw, 48px); text-align: left; }
+
+  .target {
+    font: 700 clamp(20px, 3.4vw, 30px) var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: center;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .target b { color: var(--text); background: var(--hot); padding: 0 10px; border-radius: 6px; }
+
+  .layout { display: grid; gap: 24px; width: 100%; }
+  body.mode-controls .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 860px) { body.mode-controls .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { display: grid; gap: 10px; justify-items: center; min-width: 0; }
+  /* The wheel shrinks to fit the window height so nothing needs scrolling (e.g. a shared tab in Google Meet) */
+  .wheel-wrap { position: relative; width: min(100%, 640px, calc(100vh - 330px)); min-width: 240px; max-width: 100%; aspect-ratio: 1 / 1; }
+  body.mode-controls .wheel-wrap { width: min(100%, 480px, calc(100vh - 330px)); }
+  canvas#wheel { width: 100%; height: 100%; display: block; border-radius: 50%; }
+  .pointer {
+    position: absolute; top: -4px; left: 50%;
+    width: 44px; height: 56px;
+    transform: translateX(-50%);
+    z-index: 3; pointer-events: none; transform-origin: 50% 15%;
+  }
+  .pointer.tick { animation: flick 0.12s ease-out; }
+  @keyframes flick {
+    0% { transform: translateX(-50%) rotate(0deg); }
+    40% { transform: translateX(-50%) rotate(-18deg); }
+    100% { transform: translateX(-50%) rotate(0deg); }
+  }
+
+  .last { color: var(--muted); font-size: 18px; text-align: center; min-height: 1.4em; }
+  .last b { color: var(--gold); }
+
+  .spin-btn {
+    font-family: var(--font-display);
+    font-size: 30px; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 10px 56px; border: 0; border-radius: 14px;
+    background: linear-gradient(180deg, #ff4d7a 0%, var(--hot) 55%, #c4003a 100%);
+    color: #fff; cursor: pointer;
+    box-shadow: 0 6px 0 #7a0024, 0 10px 24px rgba(255, 46, 99, 0.35);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .spin-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .spin-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 #7a0024; }
+  .spin-btn:disabled { filter: grayscale(0.8); opacity: 0.6; cursor: not-allowed; }
+  .spin-btn.mega {
+    background: linear-gradient(180deg, #fff2a8 0%, var(--gold) 50%, #b38600 100%);
+    color: #1a1200;
+    box-shadow: 0 6px 0 #6b4f00, 0 10px 28px rgba(255, 204, 0, 0.45);
+    padding: 10px 34px;
+  }
+  .spin-btn.mega:active:not(:disabled) { box-shadow: 0 1px 0 #6b4f00; }
+  .mega-banner {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 5vw, 44px);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #1a1200;
+    background: var(--gold);
+    padding: 4px 22px;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(255, 204, 0, 0.6);
+    animation: pulse 0.9s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  .small-btn {
+    font: 600 17px var(--font-body); text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 9px 14px; border-radius: 10px; border: 2px solid var(--line);
+    background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .small-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+  .small-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  /* Mode switch */
+  .modebar {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    z-index: 15;
+    display: flex; gap: 0;
+    border: 2px solid var(--line); border-radius: 999px; overflow: hidden;
+    background: var(--panel);
+  }
+  body.mode-display .modebar { opacity: 0.18; transition: opacity 0.2s; }
+  body.mode-display .modebar:hover, body.mode-display .modebar:focus-within { opacity: 1; }
+  .modebar button {
+    font: 700 15px var(--font-body); text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 7px 14px; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .modebar button[aria-pressed="true"] { background: var(--gold); color: #1a1200; }
+
+  /* Editor */
+  .editor {
+    background: var(--panel); border: 2px solid var(--line); border-radius: 16px;
+    padding: 18px; display: grid; gap: 14px; min-width: 0;
+  }
+  .editor h2 {
+    margin: 0; font: 700 22px var(--font-body); text-transform: uppercase; letter-spacing: 0.06em;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  }
+  .count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 18px; }
+  .field { display: grid; gap: 6px; }
+  .field label { font: 600 15px var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .text {
+    width: 100%; min-width: 0;
+    font: 600 18px var(--font-body);
+    padding: 8px 10px; border-radius: 8px;
+    border: 2px solid var(--line); background: var(--stage); color: var(--text);
+  }
+  .entries { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+  .entries li { display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .swatch { width: 14px; height: 38px; border-radius: 4px; flex: none; }
+  .x {
+    flex: none; width: 38px; height: 38px; border-radius: 8px;
+    border: 2px solid var(--line); background: transparent; color: var(--muted);
+    font-size: 20px; cursor: pointer;
+  }
+  .x:hover:not(:disabled) { color: var(--hot); border-color: var(--hot); }
+  .x:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .toggle { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  .toggle input { width: 20px; height: 20px; accent-color: var(--hot); }
+  .sync { font-size: 16px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.saving { background: var(--gold); }
+  .help { margin: 0; font-size: 16px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+  .history { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--muted); font-size: 17px; }
+  .chip { background: var(--stage); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 2px 10px; }
+
+  body.mode-display .controls-only { display: none !important; }
+
+  /* Winner overlay */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(5, 3, 15, 0.78);
+    display: grid; place-items: center; z-index: 20;
+    padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+  }
+  .card {
+    background: var(--panel); border: 4px solid var(--gold); border-radius: 20px;
+    padding: 26px 30px; max-width: 560px; width: 100%;
+    text-align: center; display: grid; gap: 10px;
+    box-shadow: 0 0 60px rgba(255, 204, 0, 0.35);
+    animation: pop 0.45s cubic-bezier(.2, 1.6, .4, 1);
+  }
+  @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .card .kicker { font: 700 18px var(--font-body); text-transform: uppercase; letter-spacing: 0.18em; color: var(--muted); }
+  .card .announce {
+    font-family: var(--font-display);
+    font-size: clamp(30px, 6.5vw, 52px);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #fff;
+    text-shadow: 0 3px 0 var(--hot), 0 0 24px rgba(255, 46, 99, 0.6);
+    animation: blare 0.6s cubic-bezier(.2, 1.8, .4, 1) both, glow 1.2s ease-in-out 0.6s infinite alternate;
+  }
+  @keyframes blare { from { transform: scale(0.3) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+  @keyframes glow { from { text-shadow: 0 3px 0 var(--hot), 0 0 18px rgba(255, 46, 99, 0.5); } to { text-shadow: 0 3px 0 var(--hot), 0 0 40px rgba(255, 204, 0, 0.9); } }
+  .card.celebrate { animation: pop 0.45s cubic-bezier(.2, 1.6, .4, 1), shake 0.5s ease 0.45s; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px) rotate(-1deg); } 40% { transform: translateX(8px) rotate(1deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  .card .for { font: 600 20px var(--font-body); color: var(--muted); overflow-wrap: anywhere; }
+  .card .winner { font-family: var(--font-display); font-size: clamp(36px, 8vw, 64px); line-height: 1; text-transform: uppercase; color: var(--gold); overflow-wrap: anywhere; }
+  .card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  .card .hint { font-size: 15px; color: var(--muted); }
+
+
+  /* ===== MLG mega-spin chaos ===== */
+  #mlg { position: fixed; inset: 0; pointer-events: none; z-index: 18; overflow: hidden; }
+  #strobe { position: fixed; inset: 0; pointer-events: none; z-index: 17; background: radial-gradient(circle, rgba(255,0,40,0) 40%, rgba(255,0,40,0.55) 100%); opacity: 0; }
+  #strobe.on { animation: strobe 0.5s steps(2, jump-none) infinite; }
+  @keyframes strobe { 0% { opacity: 0; } 100% { opacity: 1; } }
+  .hitmarker { position: absolute; width: 64px; height: 64px; transform: translate(-50%, -50%); animation: hm 0.35s ease-out forwards; }
+  @keyframes hm { 0% { transform: translate(-50%, -50%) scale(1.4); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0; } }
+  .mlg-text {
+    position: absolute;
+    font-family: "Impact", var(--font-display);
+    font-size: clamp(30px, 7vw, 72px);
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-text-stroke: 3px #000;
+    paint-order: stroke fill;
+    color: #fff;
+    transform: translate(-50%, -50%);
+    animation: mlgpop 1.5s ease-out forwards, rainbow 0.25s linear infinite;
+  }
+  @keyframes mlgpop {
+    0% { transform: translate(-50%, -50%) scale(0.2) rotate(var(--rot)); opacity: 0; }
+    15% { transform: translate(-50%, -50%) scale(1.25) rotate(var(--rot)); opacity: 1; }
+    80% { transform: translate(-50%, -50%) scale(1) rotate(var(--rot)); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.6) rotate(var(--rot)); opacity: 0; }
+  }
+  @keyframes rainbow { 0% { color: #ff2e63; } 25% { color: #ffcc00; } 50% { color: #00e676; } 75% { color: #2979ff; } 100% { color: #ff2e63; } }
+  .mlg-emoji { position: absolute; font-size: clamp(40px, 8vw, 90px); transform: translate(-50%, -50%); animation: spinpop 1.4s ease-out forwards; }
+  @keyframes spinpop { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2) rotate(200deg); } 100% { transform: translate(-50%, -80%) scale(0.9) rotate(360deg); opacity: 0; } }
+  .glasses { position: fixed; left: 50%; top: -120px; z-index: 25; font-size: clamp(70px, 14vw, 150px); transform: translateX(-50%); pointer-events: none; animation: drop 1.1s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+  @keyframes drop { to { top: 18%; } }
+  body.mlg-shake .page { animation: quake 0.12s linear infinite; }
+  @keyframes quake { 0% { transform: translate(0, 0); } 25% { transform: translate(3px, -2px); } 50% { transform: translate(-3px, 2px); } 75% { transform: translate(2px, 3px); } 100% { transform: translate(0, 0); } }
+  @media (prefers-reduced-motion: reduce) {
+    #strobe.on, body.mlg-shake .page { animation: none; }
+  }
+
+
+  /* ===== Loser (reverse) spin ===== */
+  .card.sad { border-color: #5c6b8a; box-shadow: 0 0 60px rgba(70, 110, 200, 0.35); background: #1b2033; }
+  .card.sad .announce { color: #b7c4e6; text-shadow: 0 3px 0 #2b3a66, 0 0 18px rgba(80, 120, 220, 0.5); animation: droop 1.6s ease-in both; }
+  .card.sad .winner { color: #9fb3ff; }
+  @keyframes droop { 0% { transform: translateY(-30px) scale(1.1); opacity: 0; } 30% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(6px) rotate(-3deg) scale(0.97); opacity: 1; } }
+  .tear { position: fixed; top: -60px; z-index: 19; pointer-events: none; font-size: clamp(32px, 5vw, 56px); animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(25deg); } }
+  .small-btn.loser { border-color: #5c6b8a; }
+
+
+  /* ===== Rounds & tally ===== */
+  .round-banner {
+    font: 700 clamp(16px, 2.6vw, 22px) var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--gold);
+    text-align: center;
+    border: 2px solid var(--gold);
+    border-radius: 999px;
+    padding: 3px 16px;
+    overflow-wrap: anywhere;
+  }
+  .round-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 640px; }
+  .tag { border-radius: 999px; padding: 2px 10px; font-size: 16px; font-weight: 700; border: 1px solid transparent; }
+  .tag.win { background: rgba(255, 204, 0, 0.15); border-color: var(--gold); color: var(--gold); }
+  .tag.out { background: rgba(120, 140, 200, 0.12); border-color: #5c6b8a; color: #b7c4e6; text-decoration: line-through; text-decoration-thickness: 2px; }
+  .round-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .round-row .text { flex: 1; min-width: 160px; }
+  .tally { display: grid; gap: 10px; }
+  .tally-empty { margin: 0; color: var(--muted); font-size: 16px; }
+  .tally-round { background: var(--stage); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+  .tally-round.current { border-color: var(--gold); }
+  .tally-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .tally-name { font: 700 19px var(--font-body); text-transform: uppercase; letter-spacing: 0.05em; overflow-wrap: anywhere; }
+  .tally-sum { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tally-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tally-list .tag::before { content: attr(data-n) ". "; opacity: 0.7; font-weight: 600; }
+
+
+  /* ===== Winner / Loser wheel tabs ===== */
+  .hdr-row { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; justify-self: center; max-width: 100%; }
+  .hdr-row:not(:has(> :not([hidden]))) { display: none; }
+  .mode-tag, .round-banner, .target { max-width: 100%; }
+  .wheel-tabs { display: flex; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; width: 100%; max-width: 480px; }
+  .wheel-tabs button {
+    flex: 1;
+    font: 700 19px var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 12px;
+    border: 0;
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .wheel-tabs button[aria-selected="true"].win { background: var(--gold); color: #1a1200; }
+  .wheel-tabs button[aria-selected="true"].lose { background: #3d4d7a; color: #e6ecff; }
+  .wheel-tabs button:disabled { cursor: not-allowed; opacity: 0.6; }
+  .mode-tag {
+    font: 700 clamp(18px, 3vw, 26px) var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: #e6ecff;
+    background: #3d4d7a;
+    border-radius: 999px;
+    padding: 2px 18px;
+  }
+  body.loser-mode h1 { color: #9fb3ff; text-shadow: 0 4px 0 #2b3a66, 0 0 30px rgba(80, 120, 220, 0.35); }
+  body.loser-mode .spin-btn:not(.mega) { background: linear-gradient(180deg, #6d7fb3 0%, #3d4d7a 55%, #2b3a66 100%); box-shadow: 0 6px 0 #18213d, 0 10px 24px rgba(61, 77, 122, 0.45); }
+
+
+  /* ===== Removed teams (bench) ===== */
+  .bench { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bench-empty { margin: 0; color: var(--muted); font-size: 16px; }
+  .bench-btn {
+    font: 600 17px var(--font-body);
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 2px dashed var(--line);
+    background: var(--stage);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .bench-btn .plus { color: var(--ok); font-weight: 700; }
+  .bench-btn:hover:not(:disabled) { border-color: var(--ok); border-style: solid; }
+  .bench-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ===== Standings-tier odds ===== */
+  .tier-sel {
+    flex: none; height: 38px; border-radius: 8px;
+    border: 2px solid var(--line); background: var(--stage); color: var(--text);
+    font: 700 15px var(--font-body); text-transform: uppercase; letter-spacing: 0.04em; padding: 0 4px;
+  }
+  .tier-sel.bot { border-color: #ff6d00; color: #ffb27a; }
+  .tier-sel.top { border-color: #00b8d4; color: #8be9f7; }
+  .tier-sel:disabled { opacity: 0.5; }
+  .pct { flex: none; width: 46px; text-align: right; color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .odds-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .odds-row label { display: flex; align-items: center; gap: 6px; font: 600 16px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .odds-row input { width: 74px; font: 600 18px var(--font-body); padding: 6px 8px; border-radius: 8px; border: 2px solid var(--line); background: var(--stage); color: var(--text); }
+  .tier-note { font-size: 16px; color: var(--muted); }
+  .tier-note.warn { color: var(--gold); }
+  .odds-legend { font-size: 17px; color: var(--muted); text-align: center; letter-spacing: 0.04em; }
+  .odds-legend b { color: var(--text); }
+  .odds-legend .lb { color: #ffb27a; }
+  .odds-legend .lt { color: #8be9f7; }
+
+  /* ===== "Something fishy?" easter egg ===== */
+  .fishy-btn {
+    position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 15; font: 700 15px var(--font-body); text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 7px 14px; border-radius: 999px; border: 2px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer;
+  }
+  .fishy-btn:hover { color: var(--gold); border-color: var(--gold); }
+  .ask-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask-row .text { flex: 1; min-width: 180px; }
+  .ask-reply { font-size: 18px; color: var(--muted); min-height: 1.3em; }
+  .card.corrupt { border-color: #00e676; box-shadow: 0 0 60px rgba(0, 230, 118, 0.4); }
+  .card.corrupt .announce { text-shadow: 0 3px 0 #00a152, 0 0 24px rgba(0, 230, 118, 0.6); }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; width: 100%; height: 100%; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
+    .pointer.tick { animation: none; }
+    .mega-banner { animation: none; }
+    .card .announce, .card.celebrate { animation: none; }
+  }
+</style>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="strobe" aria-hidden="true"></div>
+<div id="mlg" aria-hidden="true"></div>
+
+<div class="modebar" id="modebar" hidden>
+  <button type="button" id="mode-display" aria-pressed="true">Display</button>
+  <button type="button" id="mode-controls" aria-pressed="false">Controls</button>
+</div>
+
+<div class="page">
+  <h1>Wheel of Justice</h1>
+  <div class="hdr-row">
+    <div class="mode-tag" id="mode-tag" hidden>Loser wheel</div>
+    <div class="round-banner" id="round-banner" hidden></div>
+    <div class="target" id="target" hidden></div>
+  </div>
+
+  <div class="layout">
+    <section class="stage">
+      <div class="mega-banner" id="mega-banner" hidden>Mega Spin</div>
+      <div class="wheel-wrap">
+        <svg class="pointer" id="pointer" viewBox="0 0 44 56" aria-hidden="true">
+          <path d="M22 54 L4 10 A18 18 0 0 1 40 10 Z" fill="#ffcc00" stroke="#0d0b1a" stroke-width="3"/>
+          <circle cx="22" cy="14" r="6" fill="#ff2e63" stroke="#0d0b1a" stroke-width="2"/>
+        </svg>
+        <canvas id="wheel" role="img" aria-label="Wheel of Justice"></canvas>
+      </div>
+      <div class="last" id="last"></div>
+      <div class="odds-legend" id="odds-legend" hidden></div>
+      <div class="round-strip" id="round-strip" hidden></div>
+      <div class="controls-only btn-row" style="justify-content:center">
+        <div class="wheel-tabs" role="tablist" aria-label="Wheel type">
+          <button type="button" role="tab" class="win" id="tab-winner" aria-selected="true" title="Normal spin; whoever it lands on wins">Winner wheel</button>
+          <button type="button" role="tab" class="lose" id="tab-loser" aria-selected="false" title="Spins backwards; whoever it lands on is knocked off the wheel">Loser wheel</button>
+        </div>
+        <button class="spin-btn" id="spin" type="button">Spin</button>
+        <button class="spin-btn mega" id="mega" type="button" title="About 30 seconds of suspense">Mega Spin</button>
+        <button class="small-btn" id="sneaky" type="button" title="40-44 seconds: nearly stops at 18s, then takes off again">Sneaky spin</button>
+        <button class="small-btn" id="sound" type="button" aria-pressed="true">Sound on</button>
+      </div>
+    </section>
+
+    <section class="editor controls-only" aria-label="Edit the wheel">
+      <h2>Edit the wheel <span class="count" id="count"></span></h2>
+
+      <div class="field">
+        <label for="round-input">Round name</label>
+        <div class="round-row">
+          <input class="text" id="round-input" type="text" maxlength="50" placeholder="e.g. Week 6 punishment">
+          <button class="small-btn" id="new-round" type="button" title="Start a fresh round with everyone from the last round back on the wheel; the old round stays in the tally">New round</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="target-input">Who's being spun</label>
+        <input class="text" id="target-input" type="text" maxlength="60" placeholder="e.g. Tim's Ticklers">
+      </div>
+
+      <div class="field">
+        <label>Slots on the wheel (up to 14)</label>
+        <ol class="entries" id="entries"></ol>
+      </div>
+
+      <div class="field">
+        <label>Odds by standings tier</label>
+        <label class="toggle" for="use-tiers">
+          <input type="checkbox" id="use-tiers">
+          Weight both wheels by tier (bigger slice = more likely)
+        </label>
+        <div class="odds-row">
+          <label for="odds-bot">Bottom 4 <input id="odds-bot" type="number" min="0.5" max="50" step="0.5">%</label>
+          <label for="odds-mid">Middle 6 <input id="odds-mid" type="number" min="0.5" max="50" step="0.5">%</label>
+          <label for="odds-top">Top 4 <input id="odds-top" type="number" min="0.5" max="50" step="0.5">%</label>
+        </div>
+        <div class="tier-note" id="tier-note"></div>
+      </div>
+
+      <div class="field">
+        <label>Removed teams <span class="count" id="bench-note"></span></label>
+        <div class="bench" id="bench"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="small-btn" id="add" type="button">+ Add slot</button>
+        <button class="small-btn" id="load-teams" type="button">All 14 teams</button>
+        <button class="small-btn" id="shuffle" type="button">Shuffle</button>
+        <button class="small-btn" id="clear" type="button">Clear</button>
+      </div>
+
+      <label class="toggle" for="remove-after">
+        <input type="checkbox" id="remove-after">
+        Knock out each result after it lands
+      </label>
+
+      <div class="history" id="history"></div>
+
+      <div class="field">
+        <label>Tally by round</label>
+        <div class="tally" id="tally"></div>
+        <div class="btn-row"><button class="small-btn" id="clear-tally" type="button">Clear tally</button></div>
+      </div>
+
+
+      <div class="sync"><span class="dot" id="sync-dot"></span><span id="sync-text">Connecting…</span></div>
+
+      <p class="help">Open this page in two tabs. Put one on <b>Display</b> and share that tab in Google Meet. Use the other on <b>Controls</b> to edit and spin. Everything you change here shows on the Display tab straight away.</p>
+    </section>
+  </div>
+</div>
+
+<button type="button" class="fishy-btn" id="fishy-btn">&#x1F41F; Something fishy?</button>
+
+<div class="overlay" id="ask-overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <div class="kicker" id="ask-title">Ask the Wheel</div>
+    <div class="ask-row">
+      <input class="text" id="ask-input" type="text" maxlength="200" placeholder="Got a question about the wheel?">
+      <button class="small-btn" id="ask-go" type="button">Ask</button>
+    </div>
+    <div class="ask-reply" id="ask-reply"></div>
+    <div class="row"><button class="small-btn" id="ask-close" type="button">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="corrupt-overlay" hidden>
+  <div class="card corrupt" role="dialog" aria-modal="true" aria-labelledby="corrupt-title">
+    <div class="announce" id="corrupt-title">I see you've <b style="font-weight:900;color:#ffcc00;font-size:1.25em;-webkit-text-stroke:1px #ffcc00">CUM</b> for the corruption</div>
+    <div class="for">Message Pissy for the truth. &#x1F92B;</div>
+    <div class="row"><button class="small-btn" id="corrupt-close" type="button">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="announce">
+    <div class="announce" id="announce">We have a winner!</div>
+    <div class="for" id="winner-for" hidden></div>
+    <div class="winner" id="winner"></div>
+    <div class="row controls-only">
+      <button class="spin-btn" id="again" type="button">Spin again</button>
+      <button class="small-btn" id="close" type="button">Close</button>
+    </div>
+    <div class="hint" id="overlay-hint" hidden>Click anywhere to close</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const MAX = 14, MIN = 2;
+  const TEAMS = [
+    "Dumb Ducks", "CeeDeez Nutz", "Cotch's Cleat Lickers", "Belichick Babysitter Club",
+    "Tim's Ticklers", "Big Angry Bald Men", "Jarves Feelers Jnr", "isis brides",
+    "Holly's Hail Marys", "Randy Hamsters", "The Throbbing HOGS", "The BubbleoBills",
+    "Big Pink Pigs", "Piss-Burgh Feelers"
+  ];
+  const COLORS = [
+    ["#ff2e63", "#fff"], ["#ffcc00", "#1a1200"], ["#2979ff", "#fff"], ["#00c853", "#04200f"],
+    ["#aa00ff", "#fff"], ["#ff6d00", "#fff"], ["#00b8d4", "#00222a"], ["#d50000", "#fff"],
+    ["#c6ff00", "#1d2600"], ["#304ffe", "#fff"], ["#ff4081", "#fff"], ["#00bfa5", "#002a24"],
+    ["#ffab00", "#231700"], ["#6200ea", "#fff"]
+  ];
+  const LOCAL_KEY = "wheel-of-justice-shared-v3";
+  const PREF_KEY = "wheel-of-justice-prefs-v3";
+  const CHANNEL = "wheel-of-justice-v3";
+
+  const $ = id => document.getElementById(id);
+  const canvas = $("wheel"), ctx = canvas.getContext("2d");
+  const listEl = $("entries"), countEl = $("count"), spinBtn = $("spin"), addBtn = $("add");
+  const removeAfter = $("remove-after"), historyEl = $("history"), overlay = $("overlay");
+  const winnerEl = $("winner"), winnerFor = $("winner-for"), pointer = $("pointer");
+  const targetEl = $("target"), targetInput = $("target-input"), lastEl = $("last");
+  const syncDot = $("sync-dot"), syncText = $("sync-text");
+
+  // Shared state (what every tab shows)
+  const DEFAULT_ODDS = { bot: 9, mid: 7, top: 5.5 };
+  const TIER_LABEL = { bot: "Bottom", mid: "Middle", top: "Top" };
+  let state = { entries: [], target: "", removeAfter: false, history: [], spin: null, round: "", log: [], wheelMode: "winner", tiers: {}, tierOdds: Object.assign({}, DEFAULT_ODDS), useTiers: true };
+  // Per-tab state
+  let mode = "display";
+  let canControl = false;
+  let rotation = 0, spinning = false, lastSpinId = null, bulbPhase = 0, lastIdx = -1;
+  let soundOn = true;
+  let wasMega = false;
+  let wasLoser = false;
+  let lastKind = "normal";
+  let firstSnapshot = true;
+  let pendingWrite = null;
+
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PREF_KEY) || "null");
+    if (p && (p.mode === "display" || p.mode === "controls")) mode = p.mode;
+    if (p && typeof p.soundOn === "boolean") soundOn = p.soundOn;
+  } catch (e) {}
+  function savePrefs() {
+    try { sessionStorage.setItem(PREF_KEY, JSON.stringify({ mode, soundOn })); } catch (e) {}
+  }
+
+  const live = () => (state.entries || []).map(s => String(s).trim()).filter(Boolean);
+
+  // ---- Standings-tier odds: each slot's weight comes from its tier; slices are sized by weight ----
+  const tierOf = name => { const t = (state.tiers || {})[String(name).trim()]; return t === "bot" || t === "top" ? t : "mid"; };
+  function oddsFor(t) { const v = Number((state.tierOdds || {})[t]); return v > 0 ? v : DEFAULT_ODDS[t]; }
+  // Tier odds only apply to the league-team wheel: if any slot isn't one of the 14 teams (e.g. NFL players), it's a standard even wheel
+  const isTeamWheel = items => items.length > 0 && items.every(n => TEAMS.includes(String(n).trim()));
+  const tiersActive = items => !!state.useTiers && isTeamWheel(items);
+  function weightsFor(items) { const on = tiersActive(items); return items.map(n => on ? oddsFor(tierOf(n)) : 1); }
+  function geom(n, weights) {
+    const w = Array.isArray(weights) && weights.length === n && weights.every(x => x > 0) ? weights : Array(n).fill(1);
+    const total = w.reduce((a, b) => a + b, 0);
+    const ang = w.map(x => x / total * Math.PI * 2);
+    const starts = []; let acc = 0;
+    ang.forEach(a => { starts.push(acc); acc += a; });
+    return { ang, starts, pct: w.map(x => x / total * 100) };
+  }
+  function pickWeighted(weights) {
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = rand() * total;
+    for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r < 0) return i; }
+    return weights.length - 1;
+  }
+  const fmtPct = v => (Math.round(v * 10) / 10).toFixed(v >= 10 ? 0 : 1) + "%";
+  function rand() {
+    try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } catch (e) { return Math.random(); }
+  }
+
+  // ================= Sync layer =================
+  // Shared store when available (works across devices); otherwise same-browser tabs via BroadcastChannel.
+  const sync = {
+    db: null, ref: null, bc: null, kind: "local",
+    async init(onState) {
+      this.onState = onState;
+      try { this.bc = new BroadcastChannel(CHANNEL); this.bc.onmessage = e => { if (this.kind === "local" && e.data) onState(e.data); }; } catch (e) {}
+      // Local first so the page renders immediately
+      try { const s = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); onState(s || { entries: TEAMS.slice() }); } catch (e) { onState({ entries: TEAMS.slice() }); }
+      const claude = window.claude;
+      if (!claude || typeof claude.use !== "function") { setSync("local"); return; }
+      try {
+        const db = await claude.use("db");
+        if (!db) { setSync("local"); return; }
+        this.db = db;
+        this.ref = db.doc("live/state");
+        this.kind = "db";
+        this.ref.onSnapshot(snap => {
+          setSync("live");
+          onState(snap.exists ? snap.data() : null);
+        }, err => {
+          this.kind = "local";
+          setSync("local");
+        });
+      } catch (e) { setSync("local"); }
+    },
+    async write(next) {
+      const body = JSON.parse(JSON.stringify(next));
+      if (this.kind === "db" && this.ref) {
+        setSync("saving");
+        try { await this.ref.set(body); setSync("live"); }
+        catch (e) {
+          setSync("error");
+        }
+      } else {
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(body)); } catch (e) {}
+        try { this.bc && this.bc.postMessage(body); } catch (e) {}
+        this.onState(body);
+      }
+    }
+  };
+  function setSync(s) {
+    syncDot.className = "dot" + (s === "live" ? " live" : s === "saving" ? " saving" : "");
+    syncText.textContent =
+      s === "live" ? "Live — changes show on every open Display" :
+      s === "saving" ? "Saving…" :
+      s === "error" ? "Couldn't save. Only the owner or an Editor can change the wheel." :
+      "Syncing between tabs in this browser only";
+  }
+
+  // Serialise writes: one at a time, latest wins
+  let writing = false, queued = null;
+  async function commit(next) {
+    queued = next;
+    if (writing) return;
+    writing = true;
+    while (queued) { const n = queued; queued = null; await sync.write(n); }
+    writing = false;
+  }
+  function commitSoon() {
+    clearTimeout(pendingWrite);
+    pendingWrite = setTimeout(() => commit(state), 500);
+  }
+
+  // ================= Receiving state =================
+  function applyState(s) {
+    const incoming = s && typeof s === "object" ? s : {};
+    const prevSpin = state.spin;
+    state = {
+      entries: Array.isArray(incoming.entries) ? incoming.entries.slice(0, MAX).map(String) : [],
+      target: typeof incoming.target === "string" ? incoming.target : "",
+      removeAfter: !!incoming.removeAfter,
+      history: Array.isArray(incoming.history) ? incoming.history.slice(0, 8).map(String) : [],
+      spin: incoming.spin && typeof incoming.spin === "object" ? incoming.spin : null,
+      round: typeof incoming.round === "string" ? incoming.round : "",
+      wheelMode: incoming.wheelMode === "loser" ? "loser" : "winner",
+      roundRoster: Array.isArray(incoming.roundRoster) ? incoming.roundRoster.slice(0, MAX).map(String) : [],
+      roundRosterFor: typeof incoming.roundRosterFor === "string" ? incoming.roundRosterFor : "",
+      benched: Array.isArray(incoming.benched) ? incoming.benched.slice(0, 40).map(String) : [],
+      tiers: incoming.tiers && typeof incoming.tiers === "object" ? Object.fromEntries(Object.entries(incoming.tiers).filter(([k, v]) => v === "bot" || v === "mid" || v === "top").slice(0, 60)) : {},
+      tierOdds: (() => { const o = incoming.tierOdds && typeof incoming.tierOdds === "object" ? incoming.tierOdds : {}; const r = {}; ["bot", "mid", "top"].forEach(k => { const v = Number(o[k]); r[k] = v > 0 && v <= 100 ? v : DEFAULT_ODDS[k]; }); return r; })(),
+      useTiers: incoming.useTiers === undefined ? true : !!incoming.useTiers,
+      log: Array.isArray(incoming.log) ? incoming.log.filter(e => e && typeof e === "object").slice(-300).map(e => ({ round: String(e.round || "Untitled round"), name: String(e.name || ""), kind: e.kind === "out" ? "out" : "win", at: typeof e.at === "number" ? e.at : 0 })) : []
+    };
+    renderAll();
+    const sp = state.spin;
+    if (sp && sp.id && sp.id !== lastSpinId) {
+      lastSpinId = sp.id;
+      const fresh = typeof sp.at === "number" && Date.now() - sp.at < 20000 + (sp.mega ? 30000 : 0) + (sp.sneaky ? 40000 : 0);
+      if (!firstSnapshot && fresh && !spinning) runSpin(sp);
+      else if (firstSnapshot && sp.items && sp.items.length) {
+        // Late joiner: rest the wheel on the last result without replaying
+        const g = geom(sp.items.length, sp.weights);
+        rotation = -(g.starts[sp.winner] + sp.offset);
+        draw();
+      }
+    }
+    firstSnapshot = false;
+  }
+
+  // ================= Render =================
+  function renderAll() {
+    targetEl.hidden = !state.target.trim();
+    targetEl.innerHTML = "";
+    if (state.target.trim()) {
+      targetEl.append("Spinning for ");
+      const b = document.createElement("b");
+      b.textContent = state.target.trim();
+      targetEl.append(b);
+    }
+    lastEl.innerHTML = "";
+    if (state.history.length && !spinning) {
+      lastEl.append("Last result: ");
+      const b = document.createElement("b");
+      b.textContent = state.history[0];
+      lastEl.append(b);
+    }
+    if (document.activeElement !== targetInput) targetInput.value = state.target;
+    removeAfter.checked = state.removeAfter;
+    renderList();
+    renderHistory();
+    renderRounds();
+    renderWheelMode();
+    renderBench();
+    renderTiers();
+    draw();
+    requestAnimationFrame(fitWheel);
+  }
+
+  function renderList() {
+    // Don't rebuild while the user is typing in a slot
+    const focused = document.activeElement;
+    if (focused && focused.tagName === "INPUT" && listEl.contains(focused)) { updateCount(); return; }
+    const rows = state.entries.length ? state.entries : [];
+    listEl.innerHTML = "";
+    rows.forEach((v, i) => {
+      const li = document.createElement("li");
+      const sw = document.createElement("span");
+      sw.className = "swatch";
+      sw.style.background = COLORS[i % COLORS.length][0];
+      const input = document.createElement("input");
+      input.className = "text";
+      input.type = "text";
+      input.id = "entry-" + i;
+      input.value = v;
+      input.maxLength = 32;
+      input.placeholder = "Name or forfeit";
+      input.setAttribute("aria-label", "Slot " + (i + 1));
+      input.disabled = spinning || !canControl;
+      input.addEventListener("input", () => { state.entries[i] = input.value; updateCount(); draw(); commitSoon(); });
+      input.addEventListener("blur", () => { clearTimeout(pendingWrite); commit(state); });
+      const x = document.createElement("button");
+      x.type = "button"; x.className = "x"; x.textContent = "×";
+      x.setAttribute("aria-label", "Remove slot " + (i + 1));
+      x.disabled = spinning || !canControl;
+      x.addEventListener("click", () => {
+        if (spinning) return;
+        clearTimeout(pendingWrite);
+        const removed = String(state.entries[i] || "").trim();
+        state.entries.splice(i, 1);
+        // Taking a team out by hand also drops them from this round's line-up, so New round won't bring them back
+        if (removed && Array.isArray(state.roundRoster)) state.roundRoster = state.roundRoster.filter(n => n !== removed);
+        if (removed && !(state.benched || []).includes(removed)) state.benched = (state.benched || []).concat([removed]);
+        x.blur();
+        renderList(); renderBench(); draw(); commit(state);
+      });
+      const sel = document.createElement("select");
+      const t = tierOf(v);
+      sel.className = "tier-sel " + t;
+      sel.setAttribute("aria-label", "Tier for slot " + (i + 1));
+      [["bot", "Bottom"], ["mid", "Middle"], ["top", "Top"]].forEach(([val, lab]) => { const o = document.createElement("option"); o.value = val; o.textContent = lab; sel.append(o); });
+      sel.value = t;
+      sel.disabled = spinning || !canControl || !String(v).trim();
+      sel.hidden = !TEAMS.includes(String(v).trim());
+      sel.addEventListener("change", () => {
+        const name = String(state.entries[i] || "").trim();
+        if (!name) return;
+        state.tiers = Object.assign({}, state.tiers || {});
+        if (sel.value === "mid") delete state.tiers[name]; else state.tiers[name] = sel.value;
+        renderList(); renderTiers(); draw(); commit(state);
+      });
+      const pct = document.createElement("span");
+      pct.className = "pct";
+      pct.dataset.name = String(v).trim();
+      li.append(sw, input, sel, pct, x);
+      listEl.append(li);
+    });
+    updatePcts();
+    updateCount();
+  }
+  function updatePcts() {
+    const items = live(), g = geom(items.length, weightsFor(items));
+    listEl.querySelectorAll(".pct").forEach(el => {
+      const i = items.indexOf(el.dataset.name);
+      el.textContent = i > -1 && tiersActive(items) ? fmtPct(g.pct[i]) : "";
+    });
+  }
+
+  // ================= Standings-tier controls =================
+  const useTiersEl = $("use-tiers"), oddsInputs = { bot: $("odds-bot"), mid: $("odds-mid"), top: $("odds-top") };
+  function renderTiers() {
+    useTiersEl.checked = !!state.useTiers;
+    useTiersEl.disabled = !canControl || spinning;
+    ["bot", "mid", "top"].forEach(k => {
+      const el = oddsInputs[k];
+      if (document.activeElement !== el) el.value = oddsFor(k);
+      el.disabled = !canControl || spinning || !state.useTiers;
+    });
+    const items = live();
+    const counts = { bot: 0, mid: 0, top: 0 };
+    items.forEach(n => counts[tierOf(n)]++);
+    const total = items.reduce((a, n) => a + oddsFor(tierOf(n)), 0);
+    const note = $("tier-note");
+    const each = k => fmtPct(total ? oddsFor(k) / total * 100 : 0);
+    if (!state.useTiers) { note.textContent = "Off: every slot has the same chance."; note.className = "tier-note"; }
+    else if (!isTeamWheel(items)) { note.textContent = "Not the team wheel (e.g. NFL players), so it's a standard wheel: every slot has the same chance."; note.className = "tier-note"; }
+    else {
+      const fullSet = items.length === 14 && (counts.bot !== 4 || counts.mid !== 6 || counts.top !== 4);
+      note.textContent = "On the wheel now: " + counts.bot + " bottom (" + each("bot") + " each) · " + counts.mid + " middle (" + each("mid") + " each) · " + counts.top + " top (" + each("top") + " each)." +
+        (fullSet ? " Set 4 bottom / 6 middle / 4 top to match the standings." : "") +
+        (items.length < 14 ? " Odds re-balance as teams come off, keeping the same ratio." : "");
+      note.className = "tier-note" + (fullSet ? " warn" : "");
+    }
+    // Display legend (only when weighting is on and the tiers actually differ)
+    const legend = $("odds-legend");
+    const used = ["bot", "mid", "top"].filter(k => counts[k]);
+    const differs = tiersActive(items) && new Set(used.map(oddsFor)).size > 1;
+    legend.hidden = !differs;
+    legend.innerHTML = "";
+    if (differs) {
+      const parts = [["bot", "lb"], ["mid", ""], ["top", "lt"]].filter(([k]) => counts[k]);
+      parts.forEach(([k, cls], j) => {
+        if (j) legend.append(" \u00b7 ");
+        const sp = document.createElement("span"); if (cls) sp.className = cls;
+        sp.textContent = TIER_LABEL[k] + " ";
+        const b = document.createElement("b"); b.textContent = each(k);
+        sp.append(b);
+        legend.append(sp);
+      });
+      legend.append(" each");
+    }
+  }
+  useTiersEl.addEventListener("change", () => { state.useTiers = useTiersEl.checked; renderList(); renderTiers(); draw(); commit(state); });
+  ["bot", "mid", "top"].forEach(k => {
+    oddsInputs[k].addEventListener("input", () => {
+      const v = parseFloat(oddsInputs[k].value);
+      if (!(v > 0) || v > 100) return;
+      state.tierOdds = Object.assign({}, state.tierOdds || DEFAULT_ODDS, { [k]: v });
+      updatePcts(); renderTiers(); draw(); commitSoon();
+    });
+    oddsInputs[k].addEventListener("blur", () => { clearTimeout(pendingWrite); renderTiers(); commit(state); });
+  });
+  function updateCount() {
+    const n = live().length;
+    countEl.textContent = "(" + n + "/" + MAX + ")";
+    addBtn.disabled = state.entries.length >= MAX || spinning || !canControl;
+    spinBtn.disabled = n < MIN || spinning || !canControl;
+    $("mega").disabled = n < MIN || spinning || !canControl;
+    $("sneaky").disabled = n < MIN || spinning || !canControl;
+    $("again").disabled = n < MIN || spinning;
+    ["load-teams", "clear", "shuffle"].forEach(id => $(id).disabled = spinning || !canControl);
+    targetInput.disabled = !canControl;
+    removeAfter.disabled = !canControl;
+  }
+  function renderHistory() {
+    historyEl.innerHTML = "";
+    if (!state.history.length) return;
+    const label = document.createElement("span");
+    label.textContent = "Recent:";
+    historyEl.append(label);
+    state.history.forEach(h => { const c = document.createElement("span"); c.className = "chip"; c.textContent = h; historyEl.append(c); });
+  }
+
+  // ================= Editor actions =================
+  addBtn.addEventListener("click", () => {
+    if (state.entries.length >= MAX) return;
+    state.entries.push("");
+    renderList(); draw();
+    const el = $("entry-" + (state.entries.length - 1));
+    if (el) el.focus();
+  });
+  $("load-teams").addEventListener("click", () => { state.entries = TEAMS.slice(); state.benched = (state.benched || []).filter(n => !TEAMS.includes(n)); renderList(); renderBench(); draw(); commit(state); });
+  $("clear").addEventListener("click", () => { state.entries = ["", ""]; renderList(); draw(); commit(state); });
+  $("shuffle").addEventListener("click", () => {
+    const e = state.entries;
+    for (let i = e.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [e[i], e[j]] = [e[j], e[i]]; }
+    renderList(); draw(); commit(state);
+  });
+  removeAfter.addEventListener("change", () => { state.removeAfter = removeAfter.checked; commit(state); });
+  targetInput.addEventListener("input", () => { state.target = targetInput.value; renderAllButInputs(); commitSoon(); });
+  targetInput.addEventListener("blur", () => { clearTimeout(pendingWrite); commit(state); });
+  function renderAllButInputs() {
+    targetEl.hidden = !state.target.trim();
+    targetEl.innerHTML = "";
+    if (state.target.trim()) { targetEl.append("Spinning for "); const b = document.createElement("b"); b.textContent = state.target.trim(); targetEl.append(b); }
+  }
+
+
+  // ================= Rounds & tally =================
+  const roundInput = $("round-input"), tallyEl = $("tally"), roundBanner = $("round-banner"), roundStrip = $("round-strip");
+  const currentRound = () => (state.round || "").trim() || "Untitled round";
+  function groupLog() {
+    const groups = [];
+    const byName = new Map();
+    (state.log || []).forEach(e => {
+      const key = e.round || "Untitled round";
+      if (!byName.has(key)) { const g = { round: key, items: [] }; byName.set(key, g); groups.push(g); }
+      byName.get(key).items.push(e);
+    });
+    return groups.reverse(); // newest round first
+  }
+  function tag(e, n) {
+    const t = document.createElement("span");
+    t.className = "tag " + (e.kind === "out" ? "out" : "win");
+    t.textContent = e.name;
+    if (n) t.dataset.n = n;
+    t.title = e.kind === "out" ? "Knocked out" : "Won";
+    return t;
+  }
+  function renderRounds() {
+    // Display: current round banner + this round's results
+    const r = (state.round || "").trim();
+    roundBanner.hidden = !r;
+    roundBanner.textContent = r ? "Round: " + r : "";
+    roundStrip.innerHTML = "";
+    const mine = (state.log || []).filter(e => (e.round || "Untitled round") === currentRound());
+    mine.forEach(e => roundStrip.append(tag(e)));
+    roundStrip.hidden = !mine.length;
+    if (document.activeElement !== roundInput) roundInput.value = state.round || "";
+
+    // Controls: full tally
+    tallyEl.innerHTML = "";
+    const groups = groupLog();
+    if (!groups.length) {
+      const p = document.createElement("p");
+      p.className = "tally-empty";
+      p.textContent = "No results yet. Every spin is logged under the round name above.";
+      tallyEl.append(p);
+    }
+    groups.forEach(g => {
+      const box = document.createElement("div");
+      box.className = "tally-round" + (g.round === currentRound() ? " current" : "");
+      const head = document.createElement("div"); head.className = "tally-head";
+      const name = document.createElement("span"); name.className = "tally-name"; name.textContent = g.round;
+      const wins = g.items.filter(e => e.kind !== "out").length, outs = g.items.length - wins;
+      const sum = document.createElement("span"); sum.className = "tally-sum";
+      sum.textContent = [wins ? wins + " won" : "", outs ? outs + " knocked out" : ""].filter(Boolean).join(" · ");
+      head.append(name, sum);
+      const list = document.createElement("div"); list.className = "tally-list";
+      g.items.forEach((e, i) => list.append(tag(e, i + 1)));
+      box.append(head, list);
+      tallyEl.append(box);
+    });
+    $("clear-tally").disabled = !canControl || !(state.log || []).length;
+    $("new-round").disabled = !canControl;
+    roundInput.disabled = !canControl;
+  }
+  roundInput.addEventListener("input", () => {
+    const before = currentRound();
+    state.round = roundInput.value;
+    if (state.roundRosterFor === before) state.roundRosterFor = currentRound();  // renaming keeps the round's starting line-up
+    renderRounds();
+    commitSoon();
+  });
+  roundInput.addEventListener("blur", () => { clearTimeout(pendingWrite); commit(state); });
+  $("new-round").addEventListener("click", () => {
+    if (spinning) return;
+    // Put back everyone who was on the wheel for the round just finished
+    const prev = currentRound();
+    let roster = state.roundRosterFor === prev && (state.roundRoster || []).length ? state.roundRoster.slice() : [];
+    const knockedOut = (state.log || []).filter(e => (e.round || "Untitled round") === prev && e.kind === "out").map(e => e.name);
+    const add = name => { if (name && !roster.includes(name) && roster.length < MAX) roster.push(name); };
+    live().forEach(add);
+    knockedOut.forEach(add);
+    if (roster.length) state.entries = roster;
+    const n = groupLog().length + 1;
+    state.round = "Round " + n;
+    state.roundRoster = state.entries.map(x => String(x).trim()).filter(Boolean);
+    state.roundRosterFor = state.round;
+    renderList();
+    draw();
+    roundInput.value = state.round;
+    renderRounds();
+    commit(state);
+    roundInput.focus();
+    roundInput.select();
+  });
+  let clearArmed = null;
+  $("clear-tally").addEventListener("click", () => {
+    const btn = $("clear-tally");
+    if (!clearArmed) {
+      btn.textContent = "Click again to clear";
+      clearArmed = setTimeout(() => { clearArmed = null; btn.textContent = "Clear tally"; }, 3000);
+      return;
+    }
+    clearTimeout(clearArmed); clearArmed = null;
+    btn.textContent = "Clear tally";
+    state.log = [];
+    renderRounds();
+    commit(state);
+  });
+
+
+  // ================= Removed teams (bench) =================
+  const benchEl = $("bench");
+  function renderBench() {
+    benchEl.innerHTML = "";
+    const list = state.benched || [];
+    const full = state.entries.filter(e => String(e).trim()).length >= MAX;
+    $("bench-note").textContent = list.length && full ? "(wheel is full)" : "";
+    if (!list.length) {
+      const p = document.createElement("p");
+      p.className = "bench-empty";
+      p.textContent = "Teams you take off with × wait here. Click one to put it back on the wheel.";
+      benchEl.append(p);
+      return;
+    }
+    list.forEach(name => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "bench-btn";
+      b.title = "Put " + name + " back on the wheel";
+      const plus = document.createElement("span"); plus.className = "plus"; plus.textContent = "+";
+      const label = document.createElement("span"); label.textContent = name;
+      b.append(plus, label);
+      b.disabled = spinning || !canControl || full;
+      b.addEventListener("click", () => addBack(name));
+      benchEl.append(b);
+    });
+  }
+  function addBack(name) {
+    if (spinning || !canControl) return;
+    clearTimeout(pendingWrite);
+    const blank = state.entries.findIndex(e => !String(e).trim());
+    if (blank > -1) state.entries[blank] = name;
+    else if (state.entries.length < MAX) state.entries.push(name);
+    else return;
+    state.benched = (state.benched || []).filter(n => n !== name);
+    if (Array.isArray(state.roundRoster) && state.roundRoster.length && !state.roundRoster.includes(name) && state.roundRoster.length < MAX) {
+      state.roundRoster = state.roundRoster.concat([name]);
+    }
+    renderList(); renderBench(); draw(); commit(state);
+  }
+
+
+  // ================= Fit the wheel to the window =================
+  // Shrinks the wheel so the title, banners, wheel and buttons all fit in the window without scrolling
+  let fitting = false;
+  function fitWheel() {
+    if (fitting) return;
+    fitting = true;
+    try {
+      const wrap = document.querySelector(".wheel-wrap");
+      const stage = document.querySelector(".stage");
+      const max = mode === "controls" ? 480 : 640;
+      const colW = stage.getBoundingClientRect().width || max;
+      let w = Math.min(max, colW);
+      wrap.style.width = w + "px";
+      const bottom = stage.getBoundingClientRect().bottom + window.scrollY;
+      const overflow = bottom + 12 - window.innerHeight;
+      if (overflow > 0) w = Math.max(240, w - overflow);
+      wrap.style.width = w + "px";
+      size();
+      draw();
+    } finally {
+      fitting = false;
+    }
+  }
+
+  // ================= Winner / Loser tabs =================
+  function renderWheelMode() {
+    const lose = state.wheelMode === "loser";
+    document.body.classList.toggle("loser-mode", lose);
+    $("mode-tag").hidden = !lose;
+    $("tab-winner").setAttribute("aria-selected", String(!lose));
+    $("tab-loser").setAttribute("aria-selected", String(lose));
+    $("tab-winner").disabled = spinning || !canControl;
+    $("tab-loser").disabled = spinning || !canControl;
+    spinBtn.textContent = lose ? "Spin (loser)" : "Spin";
+    $("mega").textContent = lose ? "Mega Spin (loser)" : "Mega Spin";
+    $("sneaky").textContent = lose ? "Sneaky spin (loser)" : "Sneaky spin";
+  }
+  function setWheelMode(m) {
+    if (spinning || !canControl || state.wheelMode === m) return;
+    state.wheelMode = m;
+    renderWheelMode();
+    commit(state);
+  }
+  $("tab-winner").addEventListener("click", () => setWheelMode("winner"));
+  $("tab-loser").addEventListener("click", () => setWheelMode("loser"));
+
+
+  // ================= Announcer: a deep-south grandma =================
+  const GRANDMA = {
+    winner: [
+      "Well I'll be! We got ourselves a winner, sugar! {n}! Come on over here and give Grandma a hug.",
+      "Lord have mercy, would you look at that! {n}, you done won it, darlin'!",
+      "Hush now, y'all, hush! The wheel done spoke, and it's {n}! Bless your sweet little heart.",
+      "Well butter my biscuit! {n}, you're the winner, honey child!"
+    ],
+    champion: [
+      "Well butter my biscuit and call me Sally! {n}, you're the last one standin', sugar pie!",
+      "Glory be! Every last one of 'em's gone home, and {n} is still standin'! Grandma's so proud, baby!"
+    ],
+    loser: [
+      "Oh, honey. Bless your heart. {n}, you're out, darlin'.",
+      "Well, ain't that a shame. {n}, go on and pack your things, sweet pea.",
+      "Mm, mm, mm. {n}, Grandma's prayin' for ya, baby. You're out.",
+      "Oh sugar, that wheel ain't got no manners. {n}, you're done, darlin'."
+    ]
+  };
+  function grandmaVoice() {
+    try {
+      const vs = speechSynthesis.getVoices() || [];
+      const en = vs.filter(v => /^en(-|_)?US/i.test(v.lang)) .concat(vs.filter(v => /^en/i.test(v.lang)));
+      // Neural "Natural"/"Online" voices sound far more human than the classic desktop ones; use them when the browser has them
+      const natural = en.filter(x => /Natural|Online|Neural/i.test(x.name));
+      const prefer = ["Jenny", "Aria", "Michelle", "Ava", "Emma", "Samantha", "Google US English", "Zira", "Female"];
+      for (const pool of [natural, en]) {
+        for (const name of prefer) { const v = pool.find(x => x.name.indexOf(name) > -1); if (v) return v; }
+      }
+      if (natural.length) return natural[0];
+      return en[0] || null;
+    } catch (e) { return null; }
+  }
+  try { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", () => {}); } catch (e) {}
+  function grandmaSay(kind, name) {
+    if (!soundOn || !("speechSynthesis" in window)) return;
+    try {
+      // Winners get a grandma line; losers just hear their name read out
+      let text;
+      if (kind === "loser") text = name || "";
+      else {
+        const lines = GRANDMA[kind] || GRANDMA.winner;
+        text = lines[Math.floor(rand() * lines.length)].replace("{n}", name || "sugar");
+      }
+      if (!text) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);   // the browser's default voice
+      u.rate = kind === "loser" ? 0.8 : 0.95;
+      u.pitch = kind === "loser" ? 0.5 : 0.8;
+      u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ================= Sound =================
+  let audio = null;
+  function beep(freq, dur, type, vol) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || "square"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.05, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+      o.connect(g).connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + dur);
+    } catch (e) {}
+  }
+  // Synth brass: two detuned saws through a swelling low-pass, with vibrato on long notes
+  function brass(freqs, when, dur, vol) {
+    const a = audio, t = a.currentTime + when;
+    const out = a.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(vol, t + 0.04);
+    out.gain.setValueAtTime(vol, t + Math.max(0.05, dur - 0.08));
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const lp = a.createBiquadFilter();
+    lp.type = "lowpass"; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(700, t);
+    lp.frequency.exponentialRampToValueAtTime(3200, t + 0.08);
+    lp.frequency.exponentialRampToValueAtTime(1800, t + dur);
+    lp.connect(out).connect(a.destination);
+    freqs.forEach(f => {
+      [-6, 6].forEach(cents => {
+        const o = a.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = f;
+        o.detune.value = cents;
+        if (dur > 0.5) {
+          const lfo = a.createOscillator(), depth = a.createGain();
+          lfo.frequency.value = 5.5; depth.gain.value = f * 0.012;
+          lfo.connect(depth).connect(o.frequency);
+          lfo.start(t + 0.25); lfo.stop(t + dur);
+        }
+        o.connect(lp); o.start(t); o.stop(t + dur + 0.02);
+      });
+    });
+  }
+  function fanfare() {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      // ta-ta-ta-TAAA ... ta-ta-TAAAAA (in C)
+      const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, G4 = 392, E4 = 329.63;
+      const seq = [
+        [[G4], 0.00, 0.13], [[G4], 0.16, 0.13], [[G4], 0.32, 0.13], [[C5], 0.48, 0.55],
+        [[G4], 1.10, 0.13], [[C5], 1.26, 0.13], [[E5], 1.42, 0.40],
+        [[C5, E5, G5], 1.90, 0.20], [[C5, E5, G5], 2.14, 0.20],
+        [[E4, G4, C5, E5, G5, C6], 2.40, 1.70]
+      ];
+      seq.forEach(([fs, w, d]) => brass(fs, w, d, fs.length > 3 ? 0.05 : 0.09));
+      // Announcer
+      if ("speechSynthesis" in window) {
+        setTimeout(() => {
+          try {
+            const champ = /Last one standing/.test(winnerFor.textContent || "");
+            grandmaSay(champ ? "champion" : "winner", winnerEl.textContent || "");
+          } catch (e) {}
+        }, 4200);
+      }
+    } catch (e) {}
+  }
+  function renderSound() { $("sound").textContent = soundOn ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", String(soundOn)); }
+  $("sound").addEventListener("click", () => { soundOn = !soundOn; renderSound(); savePrefs(); });
+  // Unlock audio on the Display tab with any click (browsers need a gesture)
+  document.addEventListener("pointerdown", () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }, { once: true });
+
+  // ================= Drawing =================
+  function size() {
+    const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  function fit(text, max) {
+    if (ctx.measureText(text).width <= max) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + "…").width > max) t = t.slice(0, -1);
+    return t + "…";
+  }
+
+  // Fit the WHOLE name inside its slice: shrink to fit, and split onto two lines if one line would be too small
+  const LABEL_FONT = px => "400 " + px + "px Anton, Impact, sans-serif";
+  function drawLabel(text, r, slice, baseFs) {
+    const outer = r - 10;                 // text ends near the rim
+    const inner = r * 0.2;                // stay clear of the hub
+    const maxLen = outer - inner;
+    // Thickness of the slice where the text starts (its narrowest point)
+    const thickAt = x => 2 * x * Math.sin(Math.min(slice, Math.PI) / 2);
+    const measure = (str, px) => { ctx.font = LABEL_FONT(px); return ctx.measureText(str).width; };
+
+    // One line
+    let w1 = measure(text, 100);
+    let fs1 = Math.min(baseFs * 1.15, 100 * maxLen / w1);
+    let start1 = outer - measure(text, fs1);
+    fs1 = Math.min(fs1, thickAt(Math.max(start1, inner)) * 0.78);
+
+    // Two lines (split at the space closest to the middle)
+    let best2 = null;
+    const words = text.split(/\s+/).filter(Boolean);
+    if (words.length > 1) {
+      let split = 1, bestDiff = Infinity;
+      for (let k = 1; k < words.length; k++) {
+        const a = words.slice(0, k).join(" "), b = words.slice(k).join(" ");
+        const diff = Math.abs(a.length - b.length);
+        if (diff < bestDiff) { bestDiff = diff; split = k; }
+      }
+      const l1 = words.slice(0, split).join(" "), l2 = words.slice(split).join(" ");
+      const wMax = Math.max(measure(l1, 100), measure(l2, 100));
+      let fs2 = Math.min(baseFs * 1.15, 100 * maxLen / wMax);
+      const start2 = outer - wMax * fs2 / 100;
+      fs2 = Math.min(fs2, thickAt(Math.max(start2, inner)) * 0.40);
+      best2 = { fs: fs2, lines: [l1, l2] };
+    }
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    if (best2 && best2.fs > fs1 * 1.12) {
+      const fs = best2.fs;
+      ctx.font = LABEL_FONT(fs);
+      ctx.fillText(best2.lines[0], outer, -fs * 0.52);
+      ctx.fillText(best2.lines[1], outer, fs * 0.56);
+    } else {
+      ctx.font = LABEL_FONT(fs1);
+      ctx.fillText(text, outer, 1);
+    }
+  }
+
+  let drawItems = null; // items frozen during a spin
+  let drawWeights = null;
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    if (!w) return;
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 2, r = R * 0.88;
+    ctx.clearRect(0, 0, w, h);
+
+    const rim = ctx.createRadialGradient(cx, cy, r, cx, cy, R);
+    rim.addColorStop(0, "#3d2a00"); rim.addColorStop(0.5, "#ffcc00"); rim.addColorStop(1, "#7a5500");
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = rim; ctx.fill();
+
+    const bulbs = 28;
+    for (let i = 0; i < bulbs; i++) {
+      const a = (i / bulbs) * Math.PI * 2;
+      const bx = cx + Math.cos(a) * (r + (R - r) / 2), by = cy + Math.sin(a) * (r + (R - r) / 2);
+      const on = spinning ? ((i + bulbPhase) % 2 === 0) : true;
+      ctx.beginPath(); ctx.arc(bx, by, Math.max(2.5, (R - r) * 0.28), 0, Math.PI * 2);
+      ctx.fillStyle = on ? "#fff7cc" : "#5b4a1a";
+      ctx.shadowColor = on ? "#ffcc00" : "transparent"; ctx.shadowBlur = on ? 10 : 0;
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    const items = drawItems || live(), n = items.length;
+    if (!n) {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = "#221c40"; ctx.fill();
+      ctx.fillStyle = "#b7b0de"; ctx.font = "600 20px 'Barlow Condensed', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(canControl ? "Add slots to build the wheel" : "Waiting for the wheel", cx, cy);
+      return;
+    }
+    const g = geom(n, drawItems ? drawWeights : weightsFor(items));
+    const start = -Math.PI / 2 + rotation;
+    const fs = Math.max(13, Math.min(26, r / (n > 10 ? 10 : n > 6 ? 8.5 : 7)));
+    for (let i = 0; i < n; i++) {
+      const slice = g.ang[i];
+      const a0 = start + g.starts[i], a1 = a0 + slice;
+      const [fill, ink] = COLORS[i % COLORS.length];
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + slice / 2);
+      ctx.fillStyle = ink;
+      drawLabel(items[i].toUpperCase(), r, slice, fs);
+      ctx.restore();
+    }
+    const shade = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+    shade.addColorStop(0, "rgba(255,255,255,0.12)"); shade.addColorStop(0.7, "rgba(255,255,255,0)"); shade.addColorStop(1, "rgba(0,0,0,0.28)");
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = shade; ctx.fill();
+
+    const hr = r * 0.17;
+    const hub = ctx.createRadialGradient(cx - hr * 0.3, cy - hr * 0.3, hr * 0.1, cx, cy, hr);
+    hub.addColorStop(0, "#fff2a8"); hub.addColorStop(0.6, "#ffcc00"); hub.addColorStop(1, "#a37800");
+    ctx.beginPath(); ctx.arc(cx, cy, hr, 0, Math.PI * 2); ctx.fillStyle = hub; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "#0d0b1a"; ctx.stroke();
+  }
+
+  // ================= MLG chaos (Mega Spin only) =================
+  const MLG_LINES = ["OH MY GOD", "WOMBO COMBO", "GET REKT", "360 NO SCOPE", "MOM GET THE CAMERA", "OH BABY A TRIPLE", "SKRRRT", "WOW", "SAY GOODBYE", "SUCH SPIN", "LITERALLY SHAKING", "CALL AN AMBULANCE", "THAT AIN'T FALCO", "NO SCOPED", "EZ", "IT'S OVER 9000"];
+  const MLG_EMOJI = ["\u{1F525}", "\u{1F4AF}", "\u{1F44C}", "\u{1F602}", "\u{1F631}", "\u{1F6A8}", "\u{1F4A5}", "\u{1F3AF}", "\u{1F60E}", "\u{1F92F}"];
+  const mlgLayer = $("mlg"), strobe = $("strobe");
+  let mlgTimers = [], mlgActive = false;
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function ac() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  }
+  function hitSound() {
+    if (!soundOn) return;
+    try {
+      const a = ac(), t = a.currentTime;
+      const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.05), a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (rand() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const n = a.createBufferSource(); n.buffer = buf;
+      const hp = a.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500;
+      const g = a.createGain(); g.gain.value = 0.35;
+      n.connect(hp).connect(g).connect(a.destination); n.start(t);
+      const o = a.createOscillator(), og = a.createGain();
+      o.type = "square"; o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.06);
+      og.gain.setValueAtTime(0.06, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o.connect(og).connect(a.destination); o.start(t); o.stop(t + 0.08);
+    } catch (e) {}
+  }
+  function siren(seconds) {
+    if (!soundOn) return;
+    try {
+      const a = ac(), t = a.currentTime;
+      const o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+      o.type = "sawtooth"; lp.type = "lowpass"; lp.frequency.value = 2400;
+      for (let i = 0; i < seconds; i++) {
+        o.frequency.setValueAtTime(620, t + i);
+        o.frequency.linearRampToValueAtTime(1250, t + i + 0.5);
+        o.frequency.linearRampToValueAtTime(620, t + i + 1);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.045, t + 0.1);
+      g.gain.setValueAtTime(0.045, t + seconds - 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+      o.connect(lp).connect(g).connect(a.destination); o.start(t); o.stop(t + seconds + 0.05);
+    } catch (e) {}
+  }
+  function airhorn(when, len) {
+    if (!soundOn) return;
+    try {
+      const a = ac(), t = a.currentTime + when;
+      const g = a.createGain(), lp = a.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 3000; lp.Q.value = 4;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+      g.gain.setValueAtTime(0.09, t + len - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      [466.16, 587.33, 698.46, 932.33].forEach(f => {
+        const o = a.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(f * 1.03, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.08);
+        o.connect(lp); o.start(t); o.stop(t + len + 0.02);
+      });
+      lp.connect(g).connect(a.destination);
+    } catch (e) {}
+  }
+  function airhornTriple(start) { airhorn(start, 0.22); airhorn(start + 0.28, 0.22); airhorn(start + 0.56, 0.8); }
+
+  function spawn(el, ms) { mlgLayer.append(el); setTimeout(() => el.remove(), ms); }
+  function hitmarker() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("class", "hitmarker");
+    svg.innerHTML = '<g stroke="#fff" stroke-width="5" stroke-linecap="square"><line x1="8" y1="8" x2="24" y2="24"/><line x1="56" y1="8" x2="40" y2="24"/><line x1="8" y1="56" x2="24" y2="40"/><line x1="56" y1="56" x2="40" y2="40"/></g>';
+    const wrap = canvas.getBoundingClientRect();
+    svg.style.left = (wrap.left + wrap.width * (0.15 + rand() * 0.7)) + "px";
+    svg.style.top = (wrap.top + wrap.height * (0.15 + rand() * 0.7)) + "px";
+    spawn(svg, 400);
+    hitSound();
+  }
+  function mlgText(line, big) {
+    const d = document.createElement("div");
+    d.className = "mlg-text";
+    d.textContent = line;
+    d.style.left = (15 + rand() * 70) + "%";
+    d.style.top = (12 + rand() * 70) + "%";
+    d.style.setProperty("--rot", ((rand() - 0.5) * 30).toFixed(1) + "deg");
+    if (big) { d.style.fontSize = "clamp(48px, 12vw, 130px)"; d.style.left = "50%"; d.style.top = "45%"; }
+    spawn(d, 1600);
+  }
+  function mlgEmoji() {
+    const d = document.createElement("div");
+    d.className = "mlg-emoji";
+    d.textContent = MLG_EMOJI[Math.floor(rand() * MLG_EMOJI.length)];
+    d.style.left = (8 + rand() * 84) + "%";
+    d.style.top = (10 + rand() * 75) + "%";
+    spawn(d, 1500);
+  }
+  function startMLG(dur) {
+    stopMLG();
+    mlgActive = true;
+    const calm = reduceMotion();
+    if (!calm) strobe.classList.add("on");
+    siren(4);
+    const t0 = performance.now();
+    const loop = (fn, base) => {
+      const tick = () => {
+        if (!mlgActive) return;
+        const left = dur - (performance.now() - t0);
+        fn(left);
+        const speed = left < 5000 ? 0.4 : 1;   // goes nuts in the final 5 seconds
+        mlgTimers.push(setTimeout(tick, base * speed * (0.6 + rand() * 0.8)));
+      };
+      mlgTimers.push(setTimeout(tick, base * rand()));
+    };
+    loop(() => hitmarker(), 650);
+    loop(() => mlgText(MLG_LINES[Math.floor(rand() * MLG_LINES.length)]), 1900);
+    loop(() => mlgEmoji(), 1100);
+    loop(left => { if (left > 3000 && rand() < 0.5) airhorn(0, 0.3); }, 3500);
+    // Sirens and screen shake again for the final stretch
+    mlgTimers.push(setTimeout(() => {
+      if (!mlgActive) return;
+      siren(4);
+      if (!calm) document.body.classList.add("mlg-shake");
+    }, Math.max(0, dur - 5000)));
+  }
+  function stopMLG() {
+    mlgActive = false;
+    mlgTimers.forEach(clearTimeout);
+    mlgTimers = [];
+    strobe.classList.remove("on");
+    document.body.classList.remove("mlg-shake");
+  }
+  function mlgFinale() {
+    airhornTriple(0);
+    mlgText("OH MY GOD", true);
+    for (let i = 0; i < 6; i++) setTimeout(hitmarker, i * 90);
+    for (let i = 0; i < 8; i++) setTimeout(mlgEmoji, i * 120);
+    if (!reduceMotion()) {
+      const g = document.createElement("div");
+      g.className = "glasses";
+      g.textContent = "\u{1F60E}";
+      document.body.append(g);
+      setTimeout(() => g.remove(), 5000);
+    }
+  }
+
+
+  // ================= Loser (reverse) spin =================
+  function sadTrombone() {
+    if (!soundOn) return;
+    try {
+      const a = ac(), t0 = a.currentTime + 0.1;
+      // wah ... wah ... wah ... waaaaahhh
+      const notes = [[311.13, 0, 0.5], [293.66, 0.55, 0.5], [277.18, 1.1, 0.5], [261.63, 1.65, 1.7]];
+      notes.forEach(([f, w, d], idx) => {
+        const t = t0 + w;
+        const o = a.createOscillator(), o2 = a.createOscillator();
+        o.type = "sawtooth"; o2.type = "sawtooth";
+        o.frequency.value = f; o2.frequency.value = f; o2.detune.value = 8;
+        const last = idx === notes.length - 1;
+        if (last) {
+          const lfo = a.createOscillator(), depth = a.createGain();
+          lfo.frequency.value = 4.5; depth.gain.value = f * 0.03;
+          lfo.connect(depth); depth.connect(o.frequency); depth.connect(o2.frequency);
+          lfo.start(t + 0.3); lfo.stop(t + d);
+          o.frequency.setValueAtTime(f, t + 0.3); o.frequency.linearRampToValueAtTime(f * 0.94, t + d);
+          o2.frequency.setValueAtTime(f, t + 0.3); o2.frequency.linearRampToValueAtTime(f * 0.94, t + d);
+        }
+        const lp = a.createBiquadFilter();
+        lp.type = "lowpass"; lp.Q.value = 6;
+        // the "wah": filter opens then closes on each note
+        lp.frequency.setValueAtTime(350, t);
+        lp.frequency.exponentialRampToValueAtTime(1500, t + Math.min(0.25, d * 0.4));
+        lp.frequency.exponentialRampToValueAtTime(420, t + d);
+        const g = a.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.11, t + 0.05);
+        g.gain.setValueAtTime(0.11, t + d - 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(lp); o2.connect(lp); lp.connect(g).connect(a.destination);
+        o.start(t); o2.start(t); o.stop(t + d + 0.02); o2.stop(t + d + 0.02);
+      });
+      if ("speechSynthesis" in window) {
+        setTimeout(() => {
+          try {
+            grandmaSay("loser", winnerEl.textContent || "");
+          } catch (e) {}
+        }, 3800);
+      }
+    } catch (e) {}
+  }
+  function tears() {
+    if (reduceMotion()) return;
+    const sad = ["\u{1F62D}", "\u{1F480}", "\u{1F622}", "\u{1F4A7}", "\u{1F921}"];
+    for (let i = 0; i < 40; i++) {
+      setTimeout(() => {
+        const d = document.createElement("div");
+        d.className = "tear";
+        d.textContent = sad[Math.floor(rand() * sad.length)];
+        d.style.left = (rand() * 96) + "%";
+        d.style.animationDuration = (2.6 + rand() * 2.2) + "s";
+        document.body.append(d);
+        setTimeout(() => d.remove(), 5200);
+      }, i * 90);
+    }
+  }
+
+  // ================= Spinning =================
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  function idxAt(g) {
+    let a = (-rotation) % (Math.PI * 2);
+    if (a < 0) a += Math.PI * 2;
+    for (let i = g.starts.length - 1; i >= 0; i--) if (a >= g.starts[i]) return i;
+    return 0;
+  }
+
+  // Controls tab starts a spin: decide everything up front, publish it, every tab animates the same landing
+  function startSpin(kind) {
+    const mega = kind === "mega";
+    const sneaky = kind === "sneaky";
+    if (kind === "loser") kind = "normal";
+    const loser = state.wheelMode === "loser";
+    lastKind = kind || "normal";
+    const items = live();
+    if (spinning || items.length < MIN || !canControl) return;
+    clearTimeout(pendingWrite);
+    overlay.hidden = true;
+    const n = items.length;
+    const weights = weightsFor(items);
+    const g = geom(n, weights);
+    const pick = pickWeighted(weights);
+    const sp = {
+      id: Date.now().toString(36) + "-" + Math.floor(rand() * 1e9).toString(36),
+      at: Date.now(),
+      items,
+      weights,
+      winner: pick,
+      offset: (0.15 + rand() * 0.7) * g.ang[pick],
+      turns: mega ? 34 + Math.floor(rand() * 8) : 7 + Math.floor(rand() * 3),
+      duration: sneaky ? 40000 + Math.floor(rand() * 4000) : mega ? 28000 + Math.floor(rand() * 6000) : 5500 + Math.floor(rand() * 1500),
+      mega,
+      sneaky,
+      loser,
+      fakeIdx: n > 1 ? (Math.floor(rand() * (n - 1)) + 1 + 0) : 0,
+      t1Turns: 12 + Math.floor(rand() * 4),
+      t2Turns: 9 + Math.floor(rand() * 4),
+      by: "controls"
+    };
+    state.entries = items.slice();
+    if (state.roundRosterFor !== currentRound() || !(state.roundRoster || []).length) {
+      state.roundRoster = items.slice();
+      state.roundRosterFor = currentRound();
+    }
+    state.spin = sp;
+    lastSpinId = sp.id;
+    runSpin(sp, true);
+    commit(state);
+  }
+
+  function runSpin(sp, iStarted) {
+    const items = Array.isArray(sp.items) ? sp.items.map(String) : live();
+    const n = items.length;
+    if (n < 1) return;
+    const g = geom(n, sp.weights);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const turns = reduce ? 1 : sp.turns;
+    const dur = reduce ? 700 : sp.duration;
+    const dir = sp.loser ? 1 : -1;   // loser wheel turns the other way
+    const norm = d => { if (dir < 0) { while (d > 0) d -= Math.PI * 2; } else { while (d < 0) d += Math.PI * 2; } return d; };
+    const from = rotation;
+    let to, posAt;
+    if (sp.sneaky && !reduce) {
+      // Phase 1: slow to a fake stop on a different slot by 17s, hold, then take off again at 18s
+      const fake = ((sp.winner + (sp.fakeIdx || 1)) % n);
+      const A1 = from + norm(-(g.starts[fake] + 0.5 * g.ang[fake]) - (from % (Math.PI * 2))) + dir * (sp.t1Turns || 12) * Math.PI * 2;
+      to = A1 + norm(-(g.starts[sp.winner] + sp.offset) - (A1 % (Math.PI * 2))) + dir * (sp.t2Turns || 9) * Math.PI * 2;
+      // Never fully stops: slows to a crawl through the fake slot at 18s, then picks up speed again
+      const GO = 18000, D2 = dur - GO, C = 0.035;
+      const inOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const crawl = C * (A1 - from) / GO;                 // speed at 18s (rad/ms)
+      const k = (to - A1) !== 0 ? crawl * D2 / (to - A1) : 0;
+      posAt = ms => {
+        if (ms < GO) { const u = ms / GO; return from + (A1 - from) * ((1 - C) * ease(u) + C * u); }
+        const u = Math.min(1, (ms - GO) / D2);
+        return A1 + (to - A1) * (inOut(u) + k * u * Math.pow(1 - u, 3));
+      };
+    } else {
+      to = from + norm(-(g.starts[sp.winner] + sp.offset) - (from % (Math.PI * 2))) + dir * turns * Math.PI * 2;
+      posAt = ms => from + (to - from) * ease(Math.min(1, ms / dur));
+    }
+
+    spinning = true;
+    drawItems = items;
+    drawWeights = Array.isArray(sp.weights) ? sp.weights : null;
+    $("mega-banner").hidden = !sp.mega;
+    wasMega = !!sp.mega;
+    wasLoser = !!sp.loser;
+    if (sp.mega) startMLG(dur);
+    overlay.hidden = true;
+    lastEl.textContent = "";
+    updateCount();
+    renderList();
+    lastIdx = idxAt(g);
+    const t0 = performance.now();
+    let lastBulb = 0;
+    (function frame(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      rotation = posAt(now - t0);
+      if (now - lastBulb > 140) { bulbPhase++; lastBulb = now; }
+      const idx = idxAt(g);
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        beep(900 + rand() * 200, 0.03, "square", 0.035);
+        pointer.classList.remove("tick"); void pointer.getBoundingClientRect(); pointer.classList.add("tick");
+      }
+      draw();
+      if (t < 1) requestAnimationFrame(frame);
+      else {
+        rotation = to % (Math.PI * 2);
+        const others = items.filter((_, i) => i !== sp.winner);
+        land(items[sp.winner], iStarted, n, others.length === 1 ? others[0] : null);
+      }
+    })(t0);
+  }
+
+  function land(picked, iStarted, slotsAtSpin, survivor) {
+    spinning = false;
+    $("mega-banner").hidden = true;
+    stopMLG();
+    const megaFinish = wasMega;
+    wasMega = false;
+    const loserFinish = wasLoser;
+    wasLoser = false;
+    drawItems = null;
+    drawWeights = null;
+    // Last loser spin (two names left): knock out the loser, then crown the survivor
+    const champion = loserFinish && slotsAtSpin === 2 && survivor ? survivor : null;
+    const sad = loserFinish && !champion;
+    winnerEl.textContent = champion || picked;
+    const forLine = champion
+      ? "Last one standing \u2014 " + picked + " is knocked out"
+      : (state.target.trim() ? "Spinning for " + state.target.trim() : "");
+    winnerFor.hidden = !forLine;
+    winnerFor.textContent = forLine;
+    $("overlay-hint").hidden = mode !== "display";
+    const card = overlay.querySelector(".card"), ann = $("announce");
+    card.classList.remove("celebrate", "sad"); ann.style.animation = "none";
+    ann.textContent = sad ? "We have a loser\u2026" : "We have a winner!";
+    $("again").textContent = sad ? "Spin the loser wheel again" : "Spin again";
+    overlay.hidden = false;
+    void card.offsetWidth; ann.style.animation = ""; card.classList.add(sad ? "sad" : "celebrate");
+    if (sad) { sadTrombone(); if ((slotsAtSpin || 99) <= 3) tears(); }  // emoji rain only for the final 3 knockouts
+    else {
+      if (megaFinish) { mlgFinale(); setTimeout(fanfare, 1500); } else fanfare();
+      confetti();
+    }
+    if (iStarted) {
+      state.history = [champion || picked].concat(state.history).slice(0, 8);
+      const entriesToLog = [{ round: currentRound(), name: picked, kind: loserFinish ? "out" : "win", at: Date.now() }];
+      if (champion) entriesToLog.push({ round: currentRound(), name: champion, kind: "win", at: Date.now() + 1 });
+      state.log = (state.log || []).concat(entriesToLog).slice(-300);
+      if (state.removeAfter || loserFinish) {  // a reverse spin always knocks out the name it lands on
+        const i = state.entries.indexOf(picked);
+        if (i > -1) state.entries.splice(i, 1);
+        while (state.entries.length < MIN) state.entries.push("");
+      }
+      commit(state);
+    }
+    renderAll();
+    if (mode === "controls") $("again").focus();
+  }
+
+  // ================= "Something fishy?" easter egg =================
+  const FISHY = /fish|corrupt|rig+ed|rig|cheat|dodgy|sus|scam|fix(ed|ing)? the|weighted|bent|crooked|bribe/i;
+  const NOT_FISHY = [
+    "The Wheel of Justice is completely fair. Next question.",
+    "Nothing to see here. Spin responsibly.",
+    "The wheel has heard your question and chooses to ignore it."
+  ];
+  const askOv = $("ask-overlay"), askIn = $("ask-input"), askReply = $("ask-reply"), corruptOv = $("corrupt-overlay");
+  $("fishy-btn").addEventListener("click", () => { askReply.textContent = ""; askIn.value = ""; askOv.hidden = false; askIn.focus(); });
+  function ask() {
+    const q = askIn.value.trim();
+    if (!q) return;
+    if (FISHY.test(q)) {
+      askOv.hidden = true;
+      corruptOv.hidden = false;
+      const card = corruptOv.querySelector(".card");
+      card.classList.remove("celebrate"); void card.offsetWidth; card.classList.add("celebrate");
+      $("corrupt-close").focus();
+    } else {
+      askReply.textContent = NOT_FISHY[Math.floor(rand() * NOT_FISHY.length)];
+    }
+  }
+  $("ask-go").addEventListener("click", ask);
+  askIn.addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+  $("ask-close").addEventListener("click", () => { askOv.hidden = true; });
+  $("corrupt-close").addEventListener("click", () => { corruptOv.hidden = true; });
+  [askOv, corruptOv].forEach(ov => ov.addEventListener("click", e => { if (e.target === ov) ov.hidden = true; }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { askOv.hidden = true; corruptOv.hidden = true; } });
+
+  spinBtn.addEventListener("click", () => startSpin("normal"));
+  $("mega").addEventListener("click", () => startSpin("mega"));
+  $("sneaky").addEventListener("click", () => startSpin("sneaky"));
+  $("again").addEventListener("click", () => startSpin(lastKind));  // repeats the same kind of spin (a loser wheel stays a loser wheel)
+  $("close").addEventListener("click", () => { overlay.hidden = true; spinBtn.focus(); });
+  overlay.addEventListener("click", e => { if (e.target === overlay || mode === "display") overlay.hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") overlay.hidden = true; });
+
+  // ================= Confetti =================
+  const cf = $("confetti"), cctx = cf.getContext("2d");
+  function confetti() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const d = window.devicePixelRatio || 1;
+    cf.width = innerWidth * d; cf.height = innerHeight * d;
+    cctx.setTransform(d, 0, 0, d, 0, 0);
+    const mk = (x, y, vx, vy) => ({ x, y, vx, vy, s: 6 + rand() * 7, r: rand() * Math.PI, vr: (rand() - 0.5) * 0.4, c: COLORS[Math.floor(rand() * COLORS.length)][0] });
+    const parts = [];
+    for (let i = 0; i < 160; i++) parts.push(mk(innerWidth / 2, innerHeight * 0.35, (rand() - 0.5) * 18, -rand() * 15 - 4));
+    for (let i = 0; i < 110; i++) parts.push(mk(0, innerHeight, 6 + rand() * 12, -14 - rand() * 12));
+    for (let i = 0; i < 110; i++) parts.push(mk(innerWidth, innerHeight, -6 - rand() * 12, -14 - rand() * 12));
+    const t0 = performance.now();
+    (function step(now) {
+      cctx.clearRect(0, 0, innerWidth, innerHeight);
+      parts.forEach(p => {
+        p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.r);
+        cctx.fillStyle = p.c; cctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        cctx.restore();
+      });
+      if (now - t0 < 5000) requestAnimationFrame(step);
+      else cctx.clearRect(0, 0, innerWidth, innerHeight);
+    })(t0);
+  }
+
+  // ================= Modes =================
+  function setMode(m) {
+    mode = canControl ? m : "display";
+    document.body.classList.toggle("mode-display", mode === "display");
+    document.body.classList.toggle("mode-controls", mode === "controls");
+    $("mode-display").setAttribute("aria-pressed", String(mode === "display"));
+    $("mode-controls").setAttribute("aria-pressed", String(mode === "controls"));
+    savePrefs();
+    requestAnimationFrame(fitWheel);
+  }
+  $("mode-display").addEventListener("click", () => setMode("display"));
+  $("mode-controls").addEventListener("click", () => setMode("controls"));
+
+  // ================= Boot =================
+  addEventListener("resize", fitWheel);
+  renderSound();
+  document.body.classList.add("mode-" + mode);
+  size();
+
+  (async function boot() {
+    // Who can control: the owner/editors when the store is available; anyone when running locally
+    let user = null;
+    try { user = window.claude && typeof window.claude.use === "function" ? await window.claude.use("user") : null; } catch (e) {}
+    await sync.init(applyState);
+    if (sync.kind === "db") {
+      let edit = false;
+      try { edit = user ? await user.canEdit() : false; } catch (e) {}
+      if (!edit) { try { edit = user ? (await user.can("data.write")) === true : false; } catch (e) {} }
+      canControl = edit;
+    } else {
+      canControl = true;
+    }
+    $("modebar").hidden = !canControl;
+    setMode(mode);
+    renderAll();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  })();
+})();
+</script>
+
+</body></html>
